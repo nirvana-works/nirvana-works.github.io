@@ -6,6 +6,7 @@ import { CALLOS_DECK, CALLOS_SLIDES } from './callosDeck';
 import { CASHFLOW_DECK, CASHFLOW_SLIDES } from './cashflowDeck';
 import { SlideCanvas, type SlideTheme } from './SlideCanvas';
 import { CALLOS_CLASSIC_SLIDES } from './callosDeckClassic';
+import { CALLOS_COMMUTE_SLIDES } from './callosDeckCommute';
 
 const NEXT_KEYS = ['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'];
 const PREV_KEYS = ['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'];
@@ -16,6 +17,7 @@ const DECKS = {
   cashflow: { title: CASHFLOW_DECK.title, slides: CASHFLOW_SLIDES, theme: 'hoegilab' },
   callos: { title: CALLOS_DECK.title, slides: CALLOS_SLIDES, theme: 'callos' },
   'callos-classic': { title: CALLOS_DECK.title, slides: CALLOS_CLASSIC_SLIDES, theme: 'hoegilab' },
+  'callos-commute': { title: CALLOS_DECK.title, slides: CALLOS_COMMUTE_SLIDES, theme: 'commute' },
 } satisfies Record<string, { title: string; slides: typeof CASHFLOW_SLIDES; theme: SlideTheme }>;
 export type DeckId = keyof typeof DECKS;
 

@@ -2,18 +2,19 @@ import Link from 'next/link';
 import { SubHeader } from '@/components/community/SubHeader';
 import { CALLOS_DECK, CALLOS_SLIDES, CALLOS_VERSIONS, type CallosVersion } from '@/components/community/lecture/callosDeck';
 import { CALLOS_CLASSIC_SLIDES } from '@/components/community/lecture/callosDeckClassic';
+import { CALLOS_COMMUTE_SLIDES } from '@/components/community/lecture/callosDeckCommute';
 import { SlideCanvas } from '@/components/community/lecture/SlideCanvas';
 
 export const metadata = { title: '포트폴리오' };
 
 
-// 포트폴리오 게시물: 발표 자료 한 편. 디자인 두 안(?v=classic | paper)을 탭으로 바꿔 보며 팀원들이 고른다.
+// 포트폴리오 게시물: 발표 자료 한 편. 디자인 세 안(?v=classic | paper | commute)을 탭으로 바꿔 보며 팀원들이 고른다.
 // 위에서 발표 모드로 들어가고, 아래에서 10장을 차례로 훑어본다
 export default function CallosTalkPage({ searchParams }: { searchParams: { v?: string } }) {
-  const version: CallosVersion = searchParams.v === 'classic' ? 'classic' : 'paper';
+  const version: CallosVersion = searchParams.v === 'classic' || searchParams.v === 'commute' ? searchParams.v : 'paper';
   const current = CALLOS_VERSIONS.find((x) => x.id === version)!;
-  const slides = version === 'classic' ? CALLOS_CLASSIC_SLIDES : CALLOS_SLIDES;
-  const theme = version === 'classic' ? 'hoegilab' : 'callos';
+  const slides = version === 'classic' ? CALLOS_CLASSIC_SLIDES : version === 'commute' ? CALLOS_COMMUTE_SLIDES : CALLOS_SLIDES;
+  const theme = version === 'classic' ? 'hoegilab' : version === 'commute' ? 'commute' : 'callos';
   const PRESENT_HREF = current.present;
   const total = slides.length;
 
@@ -22,7 +23,7 @@ export default function CallosTalkPage({ searchParams }: { searchParams: { v?: s
       <SubHeader title={CALLOS_DECK.title} blurb={CALLOS_DECK.subtitle} backHref="/portfolio" backLabel="포트폴리오" />
 
       {/* 디자인 안 고르기 */}
-      <nav aria-label="디자인 안" className="grid grid-cols-2 gap-2">
+      <nav aria-label="디자인 안" className="grid grid-cols-3 gap-2">
         {CALLOS_VERSIONS.map((x) => {
           const on = x.id === version;
           return (

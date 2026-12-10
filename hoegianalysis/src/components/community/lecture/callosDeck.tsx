@@ -6,10 +6,11 @@ import type { CSSProperties, ReactNode } from 'react';
 import { CALLOS_COLOR as C, PAPER } from './callosTheme';
 import type { Slide } from './deckParts';
 
-// 팀원 투표용 두 버전: classic(회기랩 디자인, Bob 없음) / paper(CALLOS 종이 콜라주 + Bob 해설)
+// 팀원 투표용 세 버전: classic(회기랩 디자인, Bob 없음) / paper(CALLOS 종이 콜라주 + Bob 해설) / commute(출근길 시안: 지하철 사진 + 흑백 스티커)
 export const CALLOS_VERSIONS = [
   { id: 'classic', label: 'A안 · 회기랩 디자인', note: 'Bob 없이 회기랩 포스터 스타일', present: '/present/callos/classic' },
   { id: 'paper', label: 'B안 · CALLOS 종이 + Bob', note: '확장 화면과 같은 종이 콜라주, 장마다 Bob 해설', present: '/present/callos' },
+  { id: 'commute', label: 'C안 · 출근길 스티커', note: '흐르는 지하철 사진 위에 흑백 선화 스티커', present: '/present/callos/commute' },
 ] as const;
 export type CallosVersion = (typeof CALLOS_VERSIONS)[number]['id'];
 

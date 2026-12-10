@@ -2,8 +2,9 @@
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { CALLOS_SLIDE_STYLE, CallosChrome, callosFont } from './callosTheme';
+import { COMMUTE_SLIDE_STYLE, CommuteChrome, commuteFonts } from './commuteTheme';
 
-export type SlideTheme = 'hoegilab' | 'callos';
+export type SlideTheme = 'hoegilab' | 'callos' | 'commute';
 
 export const SLIDE_W = 1600;
 export const SLIDE_H = 900;
@@ -24,9 +25,16 @@ export function SlideCanvas({
   theme?: SlideTheme; // callos: CALLOS 확장 화면과 같은 종이 콜라주 테마
   children: ReactNode;
 }) {
-  const callos = theme === 'callos';
-  const skin = callos ? `${callosFont.variable} overflow-hidden` : 'overflow-hidden bg-lime text-ink';
-  const chrome = callos ? <CallosChrome index={index} total={total} deckTitle={deckTitle} /> : <SlideChrome index={index} total={total} deckTitle={deckTitle} />;
+  const skin = theme === 'callos' ? `${callosFont.variable} overflow-hidden` : theme === 'commute' ? `${commuteFonts} overflow-hidden` : 'overflow-hidden bg-lime text-ink';
+  const themeStyle = theme === 'callos' ? CALLOS_SLIDE_STYLE : theme === 'commute' ? COMMUTE_SLIDE_STYLE : {};
+  const chrome =
+    theme === 'callos' ? (
+      <CallosChrome index={index} total={total} deckTitle={deckTitle} />
+    ) : theme === 'commute' ? (
+      <CommuteChrome index={index} total={total} deckTitle={deckTitle} />
+    ) : (
+      <SlideChrome index={index} total={total} deckTitle={deckTitle} />
+    );
   const boxRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
 
@@ -47,7 +55,7 @@ export function SlideCanvas({
 
   if (fit === 'none') {
     return (
-      <div className={`relative ${skin}`} style={{ width: SLIDE_W, height: SLIDE_H, ...(callos ? CALLOS_SLIDE_STYLE : {}) }}>
+      <div className={`relative ${skin}`} style={{ width: SLIDE_W, height: SLIDE_H, ...themeStyle }}>
         {chrome}
         <div className="absolute inset-x-[96px] bottom-[92px] top-[112px] flex flex-col justify-center break-keep [text-wrap:pretty] [&_h1]:[text-wrap:balance] [&_h2]:[text-wrap:balance]">{children}</div>
       </div>
@@ -63,7 +71,7 @@ export function SlideCanvas({
           height: SLIDE_H,
           transform: `translate(-50%, -50%) scale(${scale})`,
           visibility: scale ? 'visible' : 'hidden',
-          ...(callos ? CALLOS_SLIDE_STYLE : {}),
+          ...themeStyle,
         }}
       >
         {chrome}
