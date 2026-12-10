@@ -3,6 +3,7 @@
 
 import type { ReactNode } from 'react';
 import { CALLOS_DECK, CALLOS_FEATURES, Lines } from './callosDeck';
+import { DemoVideo } from './DemoVideo';
 import { Blue, Callout, Card, Chip, Foot, H2, Kicker, Mark, StickerCube, Sub, TONE_BG, type Slide, type Tone } from './deckParts';
 
 const TEAM = [
@@ -380,6 +381,26 @@ export const CALLOS_CLASSIC_SLIDES: Slide[] = [
             </li>
           ))}
         </ol>
+      </div>
+    ),
+  },
+
+  // 8-1. 시연 영상
+  {
+    title: '시연 영상',
+    part: 'DEMO VIDEO',
+    body: (
+      <div className="flex h-full flex-col justify-center">
+        <div className="mb-6 flex items-end justify-between gap-8">
+          <div>
+            <Kicker>DEMO VIDEO · 3:00</Kicker>
+            <H2>처음 연결부터 보고 메일까지</H2>
+          </div>
+          <p className="pb-3 text-[20px] text-inkMuted">실제 CALLOS 화면 · 시연용 예시 데이터</p>
+        </div>
+        <div className="self-center overflow-hidden rounded-[18px] border-[3px] border-ink">
+          <DemoVideo className="h-[560px] w-[996px]" />
+        </div>
       </div>
     ),
   },

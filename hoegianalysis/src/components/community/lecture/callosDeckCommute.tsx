@@ -4,6 +4,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { CALLOS_DECK, CALLOS_FEATURES, Lines } from './callosDeck';
 import { COMMUTE as K, commuteAsset } from './commuteTheme';
+import { DemoVideo } from './DemoVideo';
 import type { Slide } from './deckParts';
 
 const TEAM = [
@@ -579,6 +580,29 @@ export const CALLOS_COMMUTE_SLIDES: Slide[] = [
             </li>
           ))}
         </ol>
+      </div>
+    ),
+  },
+
+  // 8-1. 시연 영상
+  {
+    title: '시연 영상',
+    part: 'DEMO VIDEO',
+    body: (
+      <div className="relative flex h-full flex-col justify-center">
+        <FullBleed src="bg-platform" dim={0.45} />
+        <div className="relative mb-6 flex items-end justify-between gap-8">
+          <div className="flex flex-col">
+            <Tag>DEMO VIDEO · 3:00</Tag>
+            <Title size={52}>처음 연결부터 보고 메일까지</Title>
+          </div>
+          <p className="pb-2 text-[19px] font-bold" style={{ color: K.cream }}>
+            실제 CALLOS 화면 · 시연용 예시 데이터
+          </p>
+        </div>
+        <div className="relative self-center rounded-[16px] p-[6px]" style={{ background: K.cream, border: `4px solid ${K.ink}`, boxShadow: `0 10px 0 ${K.ink}, 0 24px 40px rgba(0,0,0,.5)` }}>
+          <DemoVideo className="h-[540px] w-[960px] rounded-[10px]" />
+        </div>
       </div>
     ),
   },
