@@ -99,7 +99,8 @@ function Head({ tag, title, size, say }: { tag: string; title: ReactNode; size?:
 // 해설: 지하철 안내 방송 쪽지. (직장인 캐릭터는 아래 노선도 위를 달린다. h·flip은 예전 배치와의 호환용)
 function GuideSized({ say, className = '' }: { say: ReactNode; h?: number; flip?: boolean; className?: string }) {
   return (
-    <div className={`shrink-0 ${className}`}>
+    <div className={`flex shrink-0 items-center gap-4 ${className}`}>
+      <Megaphone />
       <Sticker tilt={-1} className="whitespace-nowrap px-6 pb-4 pt-3 text-[21px] font-bold leading-[1.5]">
         <span className="mb-1.5 flex items-center gap-2 text-[13px] tracking-[0.14em]" style={{ ...LATIN, color: K.ink }}>
           <span className="inline-block h-[10px] w-[10px] rounded-full" style={{ background: K.red }} />
@@ -108,6 +109,24 @@ function GuideSized({ say, className = '' }: { say: ReactNode; h?: number; flip?
         {say}
       </Sticker>
     </div>
+  );
+}
+
+// 안내 방송 쪽지 앞 확성기: 노란 원 배지 안에 먹선 확성기와 음파
+function Megaphone() {
+  return (
+    <span
+      aria-hidden
+      className="flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-full"
+      style={{ background: K.yellow, border: `3px solid ${K.ink}`, boxShadow: `0 4px 0 ${K.ink}, 0 10px 16px rgba(0,0,0,.45)`, transform: 'rotate(-8deg)' }}
+    >
+      <svg viewBox="0 0 40 40" width="46" height="46" fill="none" stroke={K.ink} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M6 16v8h5l12 7V9L11 16z" fill={K.cream} />
+        <path d="M11 24l2 8h4l-1.5-6.5" />
+        <path d="M28 15.5c1.6 1.2 2.5 2.7 2.5 4.5s-.9 3.3-2.5 4.5" />
+        <path d="M32 11.5c3 2.2 4.5 5 4.5 8.5s-1.5 6.3-4.5 8.5" />
+      </svg>
+    </span>
   );
 }
 
@@ -367,22 +386,22 @@ export const CALLOS_COMMUTE_SLIDES: Slide[] = [
         <div className="flex min-w-0 flex-1 flex-col">
           <Tag>FIRST TRY</Tag>
           <Title className="mb-8">
-            처음엔 <Yel>API</Yel>로
+            처음엔 <Yel>Graph API</Yel>로
             <br />
             자동화하려 했습니다
           </Title>
           <Sticker className="px-7 py-5">
             <p className="text-[28px]" style={HEAD}>
-              정석: API 연동
+              정석: Microsoft Graph API
             </p>
             <p className="mt-1 text-[19px] leading-relaxed opacity-80">
-              SharePoint 데이터를 프로그램으로 읽으려면
+              M365 표준 API지만, 쓰려면 앱을 등록하고
               <br />
-              회사 시스템에 앱을 등록해야 함
+              보안 부서의 별도 승인을 받아야 함
             </p>
           </Sticker>
           <div className="mt-8 grid grid-cols-3 gap-6">
-            {['앱 등록', 'IT 관리자 승인', '보안 검토'].map((wall, i) => (
+            {['앱 등록', '보안 부서 심사', '잘 안 나는 승인'].map((wall, i) => (
               <Sticker key={wall} tone={i === 2 ? 'yellow' : 'ink'} tilt={i === 1 ? 2 : -1.5} className="px-3 py-4 text-center">
                 <p className="text-[14px] tracking-[0.1em] opacity-70" style={LATIN}>
                   WALL {i + 1}
@@ -399,9 +418,9 @@ export const CALLOS_COMMUTE_SLIDES: Slide[] = [
             className="mt-9 self-start"
             say={
               <>
-                정문으로 들어가려니
+                보안 부서 승인이 필요한데,
                 <br />
-                넘을 벽이 세 개나 있었어요.
+                그 승인이 좀처럼 안 나와요.
               </>
             }
           />
@@ -459,7 +478,7 @@ export const CALLOS_COMMUTE_SLIDES: Slide[] = [
         <p className="mt-9 text-[26px]" style={HEAD}>
           <Yel>&ldquo;내가 이미 볼 수 있는 걸, 대신 보게 하면 된다.&rdquo;</Yel>{' '}
           <span className="text-[20px] font-medium" style={{ fontFamily: 'var(--font-commute-body)' }}>
-            앱 등록도 관리자 승인도 필요 없었습니다.
+            앱 등록도 보안 부서 승인도 필요 없었습니다.
           </span>
         </p>
       </div>
@@ -583,7 +602,7 @@ export const CALLOS_COMMUTE_SLIDES: Slide[] = [
             <>
               내 계정이 볼 수 있는 만큼만 봐요.
               <br />
-              본 건 이 PC 밖으로 안 나가요.
+              본 건 SharePoint 밖으로 안 나가요.
             </>
           }
         />
@@ -592,7 +611,7 @@ export const CALLOS_COMMUTE_SLIDES: Slide[] = [
           <div className="grid min-w-0 flex-1 grid-cols-3 gap-7">
             {[
               { t: '내 권한 그대로', d: ['로그인한 계정이 원래', '볼 수 있는 파일만 읽습니다.', '권한이 없는 폴더는', '"읽지 못한 항목"으로 표시'], tone: 'cream' as Tone },
-              { t: '데이터는 내 PC에', d: ['별도 서버가 없습니다.', '조회 결과와 평가 기록은', '이 브라우저 안에만', '저장됩니다.'], tone: 'yellow' as Tone },
+              { t: 'SharePoint 밖으로 안 나가요', d: ['별도 서버가 없습니다.', '읽는 곳도, 고치는 곳도', '회사 SharePoint', '하나뿐입니다.'], tone: 'yellow' as Tone },
               { t: '원본을 지키는 저장', d: ['엑셀은 바뀐 칸만 고치고,', '그 사이 누가 저장했으면', '먼저 확인합니다.', '메일은 초안만 만듭니다.'], tone: 'cream' as Tone },
             ].map((c, i) => (
               <Sticker key={c.t} tone={c.tone} tilt={i === 1 ? 1.2 : -0.8} className="px-6 py-5">

@@ -45,11 +45,8 @@ export function CommuteChrome({ index, total, deckTitle }: { index: number; tota
         </span>
       </div>
 
-      {/* 노선 번호판처럼: 노란 원 + 장 번호 */}
-      <div className="absolute right-[96px] top-[30px] z-20 flex items-center gap-3">
-        <span className="text-[16px] font-bold tracking-[0.12em] opacity-80" style={{ fontFamily: 'var(--font-commute-latin)' }}>
-          STATION
-        </span>
+      {/* 노선 번호판처럼: 노란 원 + 페이지 번호 */}
+      <div className="absolute right-[96px] top-[30px] z-20">
         <span
           className="grid h-[56px] w-[56px] place-items-center rounded-full text-[22px]"
           style={{ background: COMMUTE.yellow, color: COMMUTE.ink, border: `3px solid ${COMMUTE.ink}`, boxShadow: '0 0 0 5px #fff', fontFamily: 'var(--font-commute-latin)' }}

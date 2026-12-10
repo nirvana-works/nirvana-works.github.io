@@ -242,18 +242,18 @@ export const CALLOS_CLASSIC_SLIDES: Slide[] = [
         <div className="min-w-0 flex-1">
           <Kicker>FIRST TRY</Kicker>
           <H2>
-            처음엔 <Blue>API</Blue>로 자동화하려 했습니다
+            처음엔 <Blue>Graph API</Blue>로 자동화하려 했습니다
           </H2>
           <Card className="px-7 py-6">
-            <p className="text-[28px] font-black">정석: API 연동</p>
+            <p className="text-[28px] font-black">정석: Microsoft Graph API</p>
             <p className="mt-2 text-[21px] leading-relaxed text-inkMuted">
-              SharePoint 데이터를 프로그램으로 읽으려면
+              M365 표준 API지만, 쓰려면 앱을 등록하고
               <br />
-              회사 시스템에 앱을 등록해야 함
+              보안 부서의 별도 승인을 받아야 함
             </p>
           </Card>
           <div className="mt-5 grid grid-cols-3 gap-4">
-            {['앱 등록', 'IT 관리자 승인', '보안 검토'].map((wall, i) => (
+            {['앱 등록', '보안 부서 심사', '잘 안 나는 승인'].map((wall, i) => (
               <Card key={wall} tone={i === 2 ? 'red' : 'ink'} className="px-4 py-5 text-center">
                 <p className="text-[36px] leading-none">🧱</p>
                 <p className="mt-2 text-[24px] font-black">{wall}</p>
@@ -261,7 +261,7 @@ export const CALLOS_CLASSIC_SLIDES: Slide[] = [
             ))}
           </div>
           <Callout className="mt-6 text-[22px]">
-            실무자 혼자 넘기에는 <b>벽이 너무 높았습니다.</b>
+            보안 부서 승인은 <b>신청해도 좀처럼 나지 않았습니다.</b>
             <br />
             권한을 새로 받지 않고 풀 방법이 필요했습니다.
           </Callout>
@@ -307,7 +307,7 @@ export const CALLOS_CLASSIC_SLIDES: Slide[] = [
           </ol>
         </div>
         <Callout className="mt-4 text-[22px]">
-          <b>&ldquo;내가 이미 볼 수 있는 걸, 대신 보게 하면 된다.&rdquo;</b> 앱 등록도 관리자 승인도 필요 없었습니다.
+          <b>&ldquo;내가 이미 볼 수 있는 걸, 대신 보게 하면 된다.&rdquo;</b> 앱 등록도 보안 부서 승인도 필요 없었습니다.
         </Callout>
       </div>
     ),
@@ -399,7 +399,7 @@ export const CALLOS_CLASSIC_SLIDES: Slide[] = [
           <div className="flex min-w-0 flex-1 flex-col gap-4">
             {[
               { icon: '🔑', t: '내 권한 그대로', d: ['로그인한 계정이 원래 볼 수 있는 파일만 읽습니다.', '권한이 없는 폴더는 "읽지 못한 항목"으로 표시합니다.'] },
-              { icon: '🏠', t: '데이터는 내 PC에', d: ['별도 서버가 없습니다.', '조회 결과와 평가 기록은 이 브라우저 안에만 저장됩니다.'] },
+              { icon: '🏠', t: 'SharePoint 밖으로 안 나가요', d: ['별도 서버가 없습니다.', '읽는 곳도, 고치는 곳도 회사 SharePoint 하나뿐입니다.'] },
               { icon: '🛡', t: '원본을 지키는 저장', d: ['엑셀은 바뀐 칸만 고치고, 그 사이 다른 사람이 저장했으면 먼저 확인합니다.', '메일은 초안만 만듭니다.'] },
             ].map((c, i) => (
               <Card key={c.t} tone={i === 1 ? 'blue' : 'white'} className="flex items-center gap-6 px-7 py-5">

@@ -478,14 +478,14 @@ export const CALLOS_SLIDES: Slide[] = [
         <div className="flex min-w-0 flex-1 flex-col">
           <Label>FIRST TRY</Label>
           <Title className="mb-6">
-            처음엔 <Den>API</Den>로 자동화하려 했습니다
+            처음엔 <Den>Graph API</Den>로 자동화하려 했습니다
           </Title>
           <Paper tone="white" className="px-7 py-5">
-            <p className="text-[27px] font-bold">정석: API 연동</p>
-            <Soft className="mt-1 block text-[20px] leading-relaxed">SharePoint 데이터를 프로그램으로 읽으려면<br />회사 시스템에 앱을 등록해야 함</Soft>
+            <p className="text-[27px] font-bold">정석: Microsoft Graph API</p>
+            <Soft className="mt-1 block text-[20px] leading-relaxed">M365 표준 API지만, 쓰려면 앱을 등록하고<br />보안 부서의 별도 승인을 받아야 함</Soft>
           </Paper>
           <div className="mt-6 grid grid-cols-3 gap-4">
-            {['앱 등록', 'IT 관리자 승인', '보안 검토'].map((wall, i) => (
+            {['앱 등록', '보안 부서 심사', '잘 안 나는 승인'].map((wall, i) => (
               <Paper key={wall} tone={i === 2 ? 'mustard' : 'beige'} tilt={i === 1 ? 1.5 : -1} className="px-4 py-4 text-center">
                 <p className="text-[15px] font-bold tracking-[0.08em]" style={{ color: C.alert }}>
                   WALL {i + 1}
@@ -499,7 +499,7 @@ export const CALLOS_SLIDES: Slide[] = [
             pose="magnifier"
             h={150}
             flip
-            say={<>정문으로 들어가려니<br />넘을 벽이 세 개나 있었어요.<br />실무자 혼자서는 너무 높았죠.</>}
+            say={<>정문은 보안 부서 승인이 필요한데,<br />그 승인이 좀처럼 안 나와요.<br />실무자 혼자서는 넘기 어려운 벽이죠.</>}
           />
         </div>
         <Illust src="api-wall" alt="노트북을 들고 높은 벽돌 벽을 올려다보는 직장인. 벽돌 세 개가 노랗게 빛난다" className="h-[650px] shrink-0" />
@@ -546,7 +546,7 @@ export const CALLOS_SLIDES: Slide[] = [
           </div>
         </div>
         <p className="mt-6 text-[24px] font-bold">
-          <Hi>&ldquo;내가 이미 볼 수 있는 걸, 대신 보게 하면 된다.&rdquo;</Hi> <Soft className="text-[20px] font-semibold">앱 등록도 관리자 승인도 필요 없었습니다.</Soft>
+          <Hi>&ldquo;내가 이미 볼 수 있는 걸, 대신 보게 하면 된다.&rdquo;</Hi> <Soft className="text-[20px] font-semibold">앱 등록도 보안 부서 승인도 필요 없었습니다.</Soft>
         </p>
       </div>
     ),
@@ -645,14 +645,14 @@ export const CALLOS_SLIDES: Slide[] = [
             </>
           }
           pose="wink"
-          say={<>저는 여러분 계정이 볼 수 있는 만큼만 봐요.<br />본 건 이 PC 밖으로 안 들고 나가요.</>}
+          say={<>저는 여러분 계정이 볼 수 있는 만큼만 봐요.<br />본 건 SharePoint 밖으로 안 들고 나가요.</>}
         />
         <div className="flex items-center gap-10">
           <Illust src="security" alt="방패와 자물쇠가 서류철을 지키는 그림" className="w-[330px] shrink-0" />
           <div className="grid min-w-0 flex-1 grid-cols-3 gap-5">
             {[
               { t: '내 권한 그대로', d: ['로그인한 계정이 원래', '볼 수 있는 파일만 읽습니다.', '권한이 없는 폴더는', '"읽지 못한 항목"으로 표시'], tone: 'white' as PaperTone },
-              { t: '데이터는 내 PC에', d: ['별도 서버가 없습니다.', '조회 결과와 평가 기록은', '이 브라우저 안에만', '저장됩니다.'], tone: 'blue' as PaperTone },
+              { t: 'SharePoint 밖으로 안 나가요', d: ['별도 서버가 없습니다.', '읽는 곳도, 고치는 곳도', '회사 SharePoint', '하나뿐입니다.'], tone: 'blue' as PaperTone },
               { t: '원본을 지키는 저장', d: ['엑셀은 바뀐 칸만 고치고,', '그 사이 다른 사람이 저장했으면', '먼저 확인합니다.', '메일은 초안만 만듭니다.'], tone: 'green' as PaperTone },
             ].map((c, i) => (
               <Paper key={c.t} tone={c.tone} tape={i === 1} className="px-6 py-5">
