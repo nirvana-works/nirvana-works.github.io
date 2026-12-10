@@ -3,6 +3,7 @@
 // 모든 장은 1600×900 캔버스 기준 크기로 짜여 있고, SlideCanvas가 화면에 맞춰 통째로 줄이고 늘린다.
 
 import type { CSSProperties, ReactNode } from 'react';
+import { BobImage } from './BobImage';
 import { CALLOS_COLOR as C, PAPER } from './callosTheme';
 import type { Slide } from './deckParts';
 
@@ -169,10 +170,21 @@ function Obj({ name, className = '' }: { name: string; className?: string }) {
 
 /* ───────────────────────── Bob ───────────────────────── */
 
-// Bob(CALLOS 마스코트)은 작가 sooony(rednote)의 개인 사용 한정 그림이다.
-// 그림 파일은 저장소에 올리지 않고(.gitignore) 로컬 개발 서버에서만 보여 준다. 배포본에서는 종이 쪽지 고양이로 바꿔 그린다
-const SHOW_BOB = process.env.NODE_ENV === 'development';
+// Bob(CALLOS 마스코트) 그림은 공개 저장소에 넣지 않고 회원 전용 DB(private_assets)에 둔다.
+// /api/private-assets/bob-<포즈>.webp 로 받고, 회원이 아니거나 아직 안 올렸으면 액자에 종이 오브젝트를 대신 넣는다.
+// 로컬 개발 서버는 git에 안 올리는 public/hoegilab/callos/bob 폴더에서 바로 읽는다
 type BobPose = 'hello' | 'magnifier' | 'complete' | 'peek' | 'present' | 'wink';
+const BOB_POSES: BobPose[] = ['hello', 'magnifier', 'complete', 'peek', 'present', 'wink'];
+export const BOB_ASSETS = BOB_POSES.map((p) => `bob-${p}.webp`);
+// Bob이 없을 때 포즈 대신 넣는 종이 오브젝트
+const POSE_OBJ: Record<BobPose, string> = {
+  hello: 'obj-confetti',
+  magnifier: 'obj-magnifier',
+  complete: 'obj-folder',
+  peek: 'obj-note',
+  present: 'obj-envelope',
+  wink: 'obj-calendar',
+};
 
 // 테이프로 붙인 폴라로이드 속 Bob. h는 사진 높이(px)
 function BobPhoto({ pose, h, tilt = 3, alt = 'CALLOS 마스코트 고양이 Bob' }: { pose: BobPose; h: number; tilt?: number; alt?: string }) {
@@ -180,14 +192,18 @@ function BobPhoto({ pose, h, tilt = 3, alt = 'CALLOS 마스코트 고양이 Bob'
   return (
     <div className="relative shrink-0 bg-[#FFFDF9] p-[10px] pb-[26px] shadow-[0_6px_14px_rgba(70,50,20,.28)]" style={{ transform: `rotate(${tilt}deg)` }}>
       <Tape className="-top-[22px] left-1/2 w-[110px] -translate-x-1/2 -rotate-[4deg]" alt />
-      {SHOW_BOB ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={`/hoegilab/callos/bob/bob-${pose}.webp`} alt={alt} className="block object-cover object-top" style={{ width: w, height: h }} />
-      ) : (
-        <div className="grid place-items-center text-[64px]" style={{ width: w, height: h, background: C.kraft }} aria-label="CALLOS 마스코트">
-          🐱
-        </div>
-      )}
+      <BobImage
+        src={`/api/private-assets/bob-${pose}.webp`}
+        alt={alt}
+        width={w}
+        height={h}
+        fallback={
+          <div className="grid place-items-center" style={{ width: w, height: h, background: `${C.paper} url(${PAPER('paper-tile')}) center/400px` }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={PAPER(POSE_OBJ[pose])} alt="" aria-hidden className="block w-[78%] object-contain" style={{ maxHeight: '82%' }} />
+          </div>
+        }
+      />
     </div>
   );
 }
@@ -281,16 +297,18 @@ export const CALLOS_SLIDES: Slide[] = [
         </div>
         <div className="relative mr-6 shrink-0">
           <Say tail="bottom" className="absolute -left-[250px] -top-[20px] z-10 -rotate-[3deg]">
-            안녕하세요!<br />저는 CALLOS의 <Den>Bob</Den>이에요.<br />오늘 발표 길잡이를 맡았어요.
+            안녕하세요!
+            <br />
+            저는 CALLOS의 <Den>Bob</Den>이에요.
+            <br />
+            오늘 발표 길잡이를 맡았어요.
           </Say>
           <div className="pt-[110px]">
             <BobPhoto pose="hello" h={420} tilt={4} alt="손을 흔드는 CALLOS 마스코트 고양이 Bob" />
           </div>
-          {SHOW_BOB && (
-            <p className="mt-2 text-right text-[12px]">
-              <Soft>Bob 그림 · sooony (rednote) · 개인 사용</Soft>
-            </p>
-          )}
+          <p className="mt-2 text-right text-[12px]">
+            <Soft>Bob 그림 · sooony (rednote) · 팀 내부 공유</Soft>
+          </p>
         </div>
       </div>
     ),

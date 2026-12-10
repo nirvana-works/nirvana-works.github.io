@@ -4,19 +4,25 @@ import { CALLOS_DECK, CALLOS_SLIDES, CALLOS_VERSIONS, type CallosVersion } from 
 import { CALLOS_CLASSIC_SLIDES } from '@/components/community/lecture/callosDeckClassic';
 import { CALLOS_COMMUTE_SLIDES } from '@/components/community/lecture/callosDeckCommute';
 import { SlideCanvas } from '@/components/community/lecture/SlideCanvas';
+import { PrivateAssetUploader } from '@/components/community/lecture/PrivateAssetUploader';
+import { BOB_ASSETS } from '@/components/community/lecture/callosDeck';
+import { isAdmin } from '@/lib/adminAuth';
+import { listPrivateAssets } from '@/lib/privateAssets';
 
 export const metadata = { title: '포트폴리오' };
 
 
 // 포트폴리오 게시물: 발표 자료 한 편. 디자인 세 안(?v=classic | paper | commute)을 탭으로 바꿔 보며 팀원들이 고른다.
 // 위에서 발표 모드로 들어가고, 아래에서 10장을 차례로 훑어본다
-export default function CallosTalkPage({ searchParams }: { searchParams: { v?: string } }) {
+export default async function CallosTalkPage({ searchParams }: { searchParams: { v?: string } }) {
   const version: CallosVersion = searchParams.v === 'classic' || searchParams.v === 'commute' ? searchParams.v : 'paper';
   const current = CALLOS_VERSIONS.find((x) => x.id === version)!;
   const slides = version === 'classic' ? CALLOS_CLASSIC_SLIDES : version === 'commute' ? CALLOS_COMMUTE_SLIDES : CALLOS_SLIDES;
   const theme = version === 'classic' ? 'hoegilab' : version === 'commute' ? 'commute' : 'callos';
   const PRESENT_HREF = current.present;
   const total = slides.length;
+  const admin = isAdmin();
+  const have = admin ? (await listPrivateAssets()).map((a) => a.name) : [];
 
   return (
     <div className="flex flex-col gap-6">
@@ -40,6 +46,8 @@ export default function CallosTalkPage({ searchParams }: { searchParams: { v?: s
           );
         })}
       </nav>
+
+      {admin && <PrivateAssetUploader expected={BOB_ASSETS} have={have} />}
 
       {/* 게시물 정보 + 발표 모드 입구 */}
       <section className="rounded-[14px] border-2 border-ink bg-white p-4 shadow-[0_4px_0_#000]">
