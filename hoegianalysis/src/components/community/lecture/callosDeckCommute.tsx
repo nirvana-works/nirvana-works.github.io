@@ -96,25 +96,17 @@ function Head({ tag, title, size, say }: { tag: string; title: ReactNode; size?:
   );
 }
 
-// 해설 직장인(시안 캐릭터) + 말풍선. 기본은 말풍선 왼쪽·사람 오른쪽, flip이면 반대
-function GuideSized({ say, h = 180, flip = false, className = '' }: { say: ReactNode; h?: number; flip?: boolean; className?: string }) {
+// 해설: 지하철 안내 방송 쪽지. (직장인 캐릭터는 아래 노선도 위를 달린다. h·flip은 예전 배치와의 호환용)
+function GuideSized({ say, className = '' }: { say: ReactNode; h?: number; flip?: boolean; className?: string }) {
   return (
-    <div className={`flex shrink-0 items-center gap-5 ${flip ? 'flex-row-reverse' : ''} ${className}`}>
-      <div className="relative">
-        <Sticker className="whitespace-nowrap px-6 py-4 text-[21px] font-bold leading-[1.5]">{say}</Sticker>
-        <span
-          aria-hidden
-          className={`absolute top-1/2 h-[22px] w-[22px] -translate-y-1/2 rotate-45 ${flip ? '-left-[13px] border-b-[3px] border-l-[3px]' : '-right-[13px] border-r-[3px] border-t-[3px]'}`}
-          style={{ background: K.cream, borderColor: K.ink }}
-        />
-      </div>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={commuteAsset('runner')}
-        alt="커피를 들고 출근하는 직장인 캐릭터"
-        className="block shrink-0 object-contain"
-        style={{ height: h, filter: 'drop-shadow(0 14px 16px rgba(0,0,0,.5))', transform: `rotate(${flip ? 4 : -4}deg) scaleX(${flip ? -1 : 1})` }}
-      />
+    <div className={`shrink-0 ${className}`}>
+      <Sticker tilt={-1} className="whitespace-nowrap px-6 pb-4 pt-3 text-[21px] font-bold leading-[1.5]">
+        <span className="mb-1.5 flex items-center gap-2 text-[13px] tracking-[0.14em]" style={{ ...LATIN, color: K.ink }}>
+          <span className="inline-block h-[10px] w-[10px] rounded-full" style={{ background: K.red }} />
+          ANNOUNCEMENT · 안내 방송
+        </span>
+        {say}
+      </Sticker>
     </div>
   );
 }
@@ -128,14 +120,27 @@ function Arrow({ className = '' }: { className?: string }) {
 }
 
 // 화면 전체를 덮는 사진 (표지·시연용). 크롬의 CALLOS 딱지·노선도는 위에 그대로 남는다
-function FullBleed({ src, dim = 0.15 }: { src: string; dim?: number }) {
+function FullBleed({ src, dim = 0.15, moving = false }: { src: string; dim?: number; moving?: boolean }) {
   return (
-    <div aria-hidden className="pointer-events-none absolute -bottom-[92px] -left-[96px] -right-[96px] -top-[112px]">
-      <div className="absolute inset-0" style={{ background: `url(${commuteAsset(src)}) center/cover no-repeat` }} />
+    <div aria-hidden className="pointer-events-none absolute -bottom-[92px] -left-[96px] -right-[96px] -top-[112px] overflow-hidden">
+      <div className={`absolute inset-0 ${moving ? 'cover-train' : ''}`} style={{ background: `url(${commuteAsset(src)}) center/cover no-repeat` }} />
       <div className="absolute inset-0" style={{ background: `linear-gradient(90deg, rgba(10,8,4,${0.55 + dim}) 0%, rgba(10,8,4,${dim}) 60%, rgba(10,8,4,${dim}) 100%)` }} />
     </div>
   );
 }
+
+// 표지 움직임: 배경 열차가 흐르고, 직장인이 달려 들어와 통통 뛰며, 뒤로 속도선이 스친다
+const COVER_MOTION = `
+  @keyframes cover-train { from { transform: scale(1.12) translateX(3%); } to { transform: scale(1.12) translateX(-3%); } }
+  @keyframes cover-enter { from { transform: translateX(-260px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  @keyframes cover-stride { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-18px) rotate(-1deg); } }
+  @keyframes cover-streak { 0% { transform: translateX(140px) scaleX(.4); opacity: 0; } 25% { opacity: .9; } 100% { transform: translateX(-150px) scaleX(1); opacity: 0; } }
+  .cover-train { animation: cover-train 9s ease-in-out infinite alternate; }
+  .cover-enter { animation: cover-enter .9s cubic-bezier(.2,.8,.2,1) both; }
+  .cover-stride { animation: cover-stride .5s ease-in-out infinite; }
+  .cover-streak { animation: cover-streak .9s linear infinite; }
+  @media (prefers-reduced-motion: reduce) { .cover-train, .cover-enter, .cover-stride, .cover-streak { animation: none; } }
+`;
 
 /* ───────────────────────── 슬라이드 ───────────────────────── */
 
@@ -146,7 +151,8 @@ export const CALLOS_COMMUTE_SLIDES: Slide[] = [
     part: 'TITLE',
     body: (
       <div className="relative flex h-full items-center">
-        <FullBleed src="bg-train" />
+        <style>{COVER_MOTION}</style>
+        <FullBleed src="bg-train" moving />
         <div className="relative flex min-w-0 flex-1 flex-col">
           <Tag>BROWSER EXTENSION · ICFR</Tag>
           <h1 className="mt-5 text-[176px] leading-[0.9] tracking-[-0.02em]" style={{ ...LATIN, color: K.cream, textShadow: `0 8px 0 ${K.ink}` }}>
@@ -167,8 +173,30 @@ export const CALLOS_COMMUTE_SLIDES: Slide[] = [
           </Sticker>
           <p className="mt-9 text-[21px] font-bold">{CALLOS_DECK.speaker}</p>
         </div>
-        <div className="relative w-[600px] shrink-0">
-          <Art src="runner" alt="커피와 가방을 들고 신나게 출근하는 직장인 캐릭터" className="w-full" tilt={-3} />
+        <div className="cover-enter relative w-[600px] shrink-0">
+          {/* 속도선 */}
+          {[
+            { top: '30%', w: 220, delay: '0s' },
+            { top: '46%', w: 300, delay: '.3s' },
+            { top: '62%', w: 180, delay: '.55s' },
+            { top: '76%', w: 250, delay: '.15s' },
+          ].map((l) => (
+            <span
+              key={l.top}
+              aria-hidden
+              className="cover-streak absolute -left-[10px] h-[8px] origin-right rounded-full bg-white/80"
+              style={{ top: l.top, width: l.w, animationDelay: l.delay }}
+            />
+          ))}
+          <div className="cover-stride relative">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={commuteAsset('runner')}
+              alt="커피와 가방을 들고 신나게 출근하는 직장인 캐릭터"
+              className="block w-full object-contain"
+              style={{ filter: 'drop-shadow(0 22px 22px rgba(0,0,0,.5))' }}
+            />
+          </div>
         </div>
       </div>
     ),

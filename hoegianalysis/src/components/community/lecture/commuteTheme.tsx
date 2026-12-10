@@ -64,6 +64,23 @@ export function CommuteChrome({ index, total, deckTitle }: { index: number; tota
         <div className="relative flex flex-1 items-center justify-between">
           <span aria-hidden className="absolute inset-x-0 top-1/2 h-[6px] -translate-y-1/2 rounded-full bg-white/25" />
           <span aria-hidden className="absolute left-0 top-1/2 h-[6px] -translate-y-1/2 rounded-full" style={{ width: `${(index / (total - 1)) * 100}%`, background: COMMUTE.yellow }} />
+          {/* 직장인이 지난 역에서 지금 역으로 달려온다 (표지에는 큰 직장인이 있어 숨김) */}
+          {index > 0 && (
+            <span
+              aria-hidden
+              className="commute-runner absolute bottom-[10px] z-10 -translate-x-1/2"
+              style={{ '--from': `${((index - 1) / (total - 1)) * 100}%`, '--to': `${(index / (total - 1)) * 100}%`, left: `${(index / (total - 1)) * 100}%` } as React.CSSProperties}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={commuteAsset('runner')} alt="" className="block h-[78px] w-auto" style={{ filter: 'drop-shadow(0 6px 6px rgba(0,0,0,.5))' }} />
+            </span>
+          )}
+          <style>{`
+            @keyframes commute-run { from { left: var(--from); } to { left: var(--to); } }
+            @keyframes commute-hop { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -7px); } }
+            .commute-runner { animation: commute-run 1.1s cubic-bezier(.3,.7,.3,1) both, commute-hop .28s ease-in-out 4; }
+            @media (prefers-reduced-motion: reduce) { .commute-runner { animation: none; } }
+          `}</style>
           {Array.from({ length: total }, (_, i) => (
             <span
               key={i}
