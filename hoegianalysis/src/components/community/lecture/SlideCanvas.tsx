@@ -1,6 +1,9 @@
 'use client';
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { CALLOS_SLIDE_STYLE, CallosChrome, callosFont } from './callosTheme';
+
+export type SlideTheme = 'hoegilab' | 'callos';
 
 export const SLIDE_W = 1600;
 export const SLIDE_H = 900;
@@ -11,14 +14,19 @@ export function SlideCanvas({
   total,
   deckTitle,
   fit = 'width',
+  theme = 'hoegilab',
   children,
 }: {
   index: number;
   total: number;
   deckTitle: string;
   fit?: 'width' | 'contain' | 'none'; // none: 1600×900 그대로 (인쇄·PDF용, 크기 재기·변환 없음)
+  theme?: SlideTheme; // callos: CALLOS 확장 화면과 같은 종이 콜라주 테마
   children: ReactNode;
 }) {
+  const callos = theme === 'callos';
+  const skin = callos ? `${callosFont.variable} overflow-hidden` : 'overflow-hidden bg-lime text-ink';
+  const chrome = callos ? <CallosChrome index={index} total={total} deckTitle={deckTitle} /> : <SlideChrome index={index} total={total} deckTitle={deckTitle} />;
   const boxRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
 
@@ -39,9 +47,9 @@ export function SlideCanvas({
 
   if (fit === 'none') {
     return (
-      <div className="relative overflow-hidden bg-lime text-ink" style={{ width: SLIDE_W, height: SLIDE_H }}>
-        <SlideChrome index={index} total={total} deckTitle={deckTitle} />
-        <div className="absolute inset-x-[96px] bottom-[92px] top-[112px] flex flex-col justify-center">{children}</div>
+      <div className={`relative ${skin}`} style={{ width: SLIDE_W, height: SLIDE_H, ...(callos ? CALLOS_SLIDE_STYLE : {}) }}>
+        {chrome}
+        <div className="absolute inset-x-[96px] bottom-[92px] top-[112px] flex flex-col justify-center break-keep [text-wrap:pretty] [&_h1]:[text-wrap:balance] [&_h2]:[text-wrap:balance]">{children}</div>
       </div>
     );
   }
@@ -49,16 +57,17 @@ export function SlideCanvas({
   return (
     <div ref={boxRef} className={fit === 'contain' ? 'relative h-full w-full' : 'relative aspect-video w-full'}>
       <div
-        className="absolute left-1/2 top-1/2 overflow-hidden bg-lime text-ink"
+        className={`absolute left-1/2 top-1/2 ${skin}`}
         style={{
           width: SLIDE_W,
           height: SLIDE_H,
           transform: `translate(-50%, -50%) scale(${scale})`,
           visibility: scale ? 'visible' : 'hidden',
+          ...(callos ? CALLOS_SLIDE_STYLE : {}),
         }}
       >
-        <SlideChrome index={index} total={total} deckTitle={deckTitle} />
-        <div className="absolute inset-x-[96px] bottom-[92px] top-[112px] flex flex-col justify-center">{children}</div>
+        {chrome}
+        <div className="absolute inset-x-[96px] bottom-[92px] top-[112px] flex flex-col justify-center break-keep [text-wrap:pretty] [&_h1]:[text-wrap:balance] [&_h2]:[text-wrap:balance]">{children}</div>
       </div>
     </div>
   );

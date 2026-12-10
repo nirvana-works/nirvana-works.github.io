@@ -2,16 +2,26 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { CALLOS_DECK, CALLOS_SLIDES } from './callosDeck';
 import { CASHFLOW_DECK, CASHFLOW_SLIDES } from './cashflowDeck';
-import { SlideCanvas } from './SlideCanvas';
+import { SlideCanvas, type SlideTheme } from './SlideCanvas';
+import { CALLOS_CLASSIC_SLIDES } from './callosDeckClassic';
 
 const NEXT_KEYS = ['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'];
 const PREV_KEYS = ['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'];
 const IDLE_MS = 2500; // 마우스가 멈추면 조작 막대를 숨긴다
 
+// 발표 모드로 볼 수 있는 덱
+const DECKS = {
+  cashflow: { title: CASHFLOW_DECK.title, slides: CASHFLOW_SLIDES, theme: 'hoegilab' },
+  callos: { title: CALLOS_DECK.title, slides: CALLOS_SLIDES, theme: 'callos' },
+  'callos-classic': { title: CALLOS_DECK.title, slides: CALLOS_CLASSIC_SLIDES, theme: 'hoegilab' },
+} satisfies Record<string, { title: string; slides: typeof CASHFLOW_SLIDES; theme: SlideTheme }>;
+export type DeckId = keyof typeof DECKS;
+
 // 발표 모드: 화면 가득 16:9 한 장씩. 키보드·클릭·스와이프로 넘기고, 주소 끝 #번호로 지금 장을 기억한다
-export function Presenter({ backHref }: { backHref: string }) {
-  const slides = CASHFLOW_SLIDES;
+export function Presenter({ backHref, backLabel = '강의 자료', deck = 'cashflow' }: { backHref: string; backLabel?: string; deck?: DeckId }) {
+  const { title: deckTitle, slides, theme } = DECKS[deck];
   const total = slides.length;
   const [idx, setIdx] = useState(0);
   const [dir, setDir] = useState<1 | -1>(1);
@@ -132,11 +142,11 @@ export function Presenter({ backHref }: { backHref: string }) {
   return (
     <div className={`fixed inset-0 select-none bg-ink ${chrome ? '' : 'cursor-none'}`} onMouseMove={wake}>
       <h1 className="sr-only">
-        {CASHFLOW_DECK.title} — {idx + 1}번째 장: {slide.title}
+        {deckTitle} — {idx + 1}번째 장: {slide.title}
       </h1>
       <div className="absolute inset-0" onClick={onStageClick} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <div key={idx} className={`h-full w-full ${dir > 0 ? 'slide-turn-next' : 'slide-turn-prev'}`}>
-          <SlideCanvas fit="contain" index={idx} total={total} deckTitle={CASHFLOW_DECK.title}>
+          <SlideCanvas fit="contain" theme={theme} index={idx} total={total} deckTitle={deckTitle}>
             {slide.body}
           </SlideCanvas>
         </div>
@@ -157,8 +167,8 @@ export function Presenter({ backHref }: { backHref: string }) {
           clearTimeout(idleTimer.current);
         }}
       >
-        <Link href={backHref} className={btn} title="강의 자료로 돌아가기">
-          ‹ 강의 자료
+        <Link href={backHref} className={btn} title={`${backLabel}로 돌아가기`}>
+          ‹ {backLabel}
         </Link>
         <button type="button" className={btn} onClick={() => go(idx - 1)} disabled={idx === 0} aria-label="이전 장">
           ←

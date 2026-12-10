@@ -3,3 +3,6 @@ node_modules/
 *.db
 .env.local
 *.tsbuildinfo
+
+# CALLOS 발표의 Bob 그림: 작가 sooony(rednote)의 개인 사용 한정 그림이라 저장소·배포본에 올리지 않는다 (로컬 발표 전용)
+public/hoegilab/callos/bob/
