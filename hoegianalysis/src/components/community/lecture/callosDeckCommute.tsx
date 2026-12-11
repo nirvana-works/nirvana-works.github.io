@@ -35,7 +35,7 @@ const TONE: Record<Tone, CSSProperties> = {
 };
 
 // 다이컷 스티커 판: 먹선 + 두꺼운 흰 테두리 + 그림자
-function Sticker({ tone = 'cream', tilt = 0, className = '', children }: { tone?: Tone; tilt?: number; className?: string; children: ReactNode }) {
+export function Sticker({ tone = 'cream', tilt = 0, className = '', children }: { tone?: Tone; tilt?: number; className?: string; children: ReactNode }) {
   return (
     <div
       className={`relative rounded-[20px] ${className}`}
@@ -47,7 +47,7 @@ function Sticker({ tone = 'cream', tilt = 0, className = '', children }: { tone?
 }
 
 // 노란 꼬리표 (머리말)
-function Tag({ children, className = '' }: { children: ReactNode; className?: string }) {
+export function Tag({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
     <span
       className={`inline-block -rotate-[2deg] self-start rounded-[8px] px-3.5 py-1 text-[17px] tracking-[0.08em] ${className}`}
@@ -59,7 +59,7 @@ function Tag({ children, className = '' }: { children: ReactNode; className?: st
 }
 
 // 큰 제목: 블랙한산스, 크림 글자에 먹색 그림자
-function Title({ children, size = 60, className = '' }: { children: ReactNode; size?: number; className?: string }) {
+export function Title({ children, size = 60, className = '' }: { children: ReactNode; size?: number; className?: string }) {
   return (
     <h2 className={`mt-4 leading-[1.18] tracking-[-0.01em] ${className}`} style={{ ...HEAD, fontSize: size, color: K.cream, textShadow: `0 5px 0 ${K.ink}` }}>
       {children}
@@ -67,12 +67,12 @@ function Title({ children, size = 60, className = '' }: { children: ReactNode; s
   );
 }
 
-function Yel({ children }: { children: ReactNode }) {
+export function Yel({ children }: { children: ReactNode }) {
   return <span style={{ color: K.yellow }}>{children}</span>;
 }
 
 // 흑백 선화 스티커 그림 (public/hoegilab/callos/commute)
-function Art({ src, alt, className = '', tilt = 0, flip = false }: { src: string; alt: string; className?: string; tilt?: number; flip?: boolean }) {
+export function Art({ src, alt, className = '', tilt = 0, flip = false }: { src: string; alt: string; className?: string; tilt?: number; flip?: boolean }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
@@ -98,7 +98,7 @@ function Head({ tag, title, size, say }: { tag: string; title: ReactNode; size?:
 }
 
 // 해설: 지하철 안내 방송 쪽지. (직장인 캐릭터는 아래 노선도 위를 달린다. h·flip은 예전 배치와의 호환용)
-function GuideSized({ say, className = '' }: { say: ReactNode; h?: number; flip?: boolean; className?: string }) {
+export function GuideSized({ say, className = '' }: { say: ReactNode; h?: number; flip?: boolean; className?: string }) {
   return (
     <div className={`flex shrink-0 items-center gap-4 ${className}`}>
       <Megaphone />
@@ -114,7 +114,7 @@ function GuideSized({ say, className = '' }: { say: ReactNode; h?: number; flip?
 }
 
 // 안내 방송 쪽지 앞 확성기: 노란 원 배지 안에 먹선 확성기와 음파
-function Megaphone() {
+export function Megaphone() {
   return (
     <span
       aria-hidden
@@ -131,7 +131,7 @@ function Megaphone() {
   );
 }
 
-function Arrow({ className = '' }: { className?: string }) {
+export function Arrow({ className = '' }: { className?: string }) {
   return (
     <span aria-hidden className={`shrink-0 self-center text-[44px] leading-none ${className}`} style={{ ...LATIN, color: K.yellow, textShadow: `0 3px 0 ${K.ink}` }}>
       →

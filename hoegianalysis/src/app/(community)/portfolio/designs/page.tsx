@@ -13,6 +13,14 @@ const DRAFTS = [
     concept: '크림 종이 위 두꺼운 먹선, 판마다 원색 하나, 레트로 만화 스티커',
     swatches: ['#F4EAD5', '#141414', '#F59BC3', '#F77B2E', '#55C3B5', '#F9D648', '#8EB2F2'],
   },
+  {
+    no: '02',
+    href: '/designs/commute',
+    name: '출근길 스티커',
+    en: 'Commute Sticker',
+    concept: '흐르는 노란 지하철 사진 위 흑백 선화 스티커, 안내 방송 해설과 노선도 진행 (CALLOS 발표 C안)',
+    swatches: ['#161616', '#F7F3EA', '#F2C230', '#1A1610', '#F7F3EA', '#D2553A'],
+  },
 ];
 
 export default function DesignDraftsPage() {
