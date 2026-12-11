@@ -16,6 +16,7 @@ export default function CallosPrintPage() {
         .print-slide { width: ${SLIDE_W}px; height: ${SLIDE_H}px; overflow: hidden; break-after: page; }
         .print-slide:last-child { break-after: auto; }
         .print-slide .dot-cluster { display: none; } /* 점 무늬 배경은 PDF에서 큰 점으로 뭉개진다 */
+        @media print { .print-slide * { filter: none !important; box-shadow: none !important; } } /* 그림자(filter·기울인 box-shadow)는 PDF에서 회색 네모로 남는다 */
       `}</style>
       {CALLOS_SLIDES.map((s, i) => (
         <section key={i} className="print-slide">

@@ -98,19 +98,27 @@ type PaperTone = 'beige' | 'blue' | 'green' | 'mustard' | 'white';
 
 // 찢은 종이 카드 (확장의 .pc 9-slice를 1600 캔버스 크기로). white는 확장의 흰 패널
 function Paper({ tone = 'beige', tape = false, tilt = 0, className = '', style, children }: { tone?: PaperTone; tape?: boolean | 'left' | 'right'; tilt?: number; className?: string; style?: CSSProperties; children: ReactNode }) {
+  // 찢은 종이 그림과 그림자는 글자 뒤 별도 층에 둔다. 글자까지 filter 안에 넣으면 Chrome이 일부 카드의 글자를 그리지 않는다
   const torn: CSSProperties =
     tone === 'white'
       ? { background: '#FFFDF9', border: `2px solid ${C.rule}`, borderRadius: 14, boxShadow: '0 4px 10px rgba(70,50,20,.12)' }
-      : {
-          borderStyle: 'solid',
-          borderColor: 'transparent',
-          borderWidth: '20px 19px 32px 19px',
-          borderImage: `url(${PAPER(`card-${tone}`)}) 38 34 62 34 fill round`,
-          filter: 'drop-shadow(0 4px 4px rgba(70,50,20,.22))',
-        };
+      : { borderStyle: 'solid', borderColor: 'transparent', borderWidth: '20px 19px 32px 19px', isolation: 'isolate' };
   const tapePos = tape === 'left' ? 'left-[18px] -rotate-[8deg]' : tape === 'right' ? 'right-[18px] rotate-[7deg]' : 'left-1/2 -translate-x-1/2 -rotate-[2deg]';
   return (
     <div className={`relative ${className}`} style={{ ...torn, transform: tilt ? `rotate(${tilt}deg)` : undefined, ...style }}>
+      {tone !== 'white' && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -z-10"
+          style={{
+            inset: '-20px -19px -32px -19px',
+            borderStyle: 'solid',
+            borderWidth: '20px 19px 32px 19px',
+            borderImage: `url(${PAPER(`card-${tone}`)}) 38 34 62 34 fill round`,
+            filter: 'drop-shadow(0 4px 4px rgba(70,50,20,.22))',
+          }}
+        />
+      )}
       {tape && <Tape className={`-top-[34px] w-[120px] ${tapePos}`} />}
       {children}
     </div>
