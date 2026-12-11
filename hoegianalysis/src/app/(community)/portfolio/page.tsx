@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { SubHeader } from '@/components/community/SubHeader';
 import { CALLOS_DECK, CALLOS_SLIDES } from '@/components/community/lecture/callosDeck';
+import { BobImage } from '@/components/community/lecture/BobImage';
 import { CASHFLOW_DECK, CASHFLOW_SLIDES } from '@/components/community/lecture/cashflowDeck';
 import { isAdmin } from '@/lib/adminAuth';
 
@@ -57,13 +58,14 @@ export default function PortfolioPage() {
         href="/portfolio/callos"
         className={`${box} bg-white shadow-[0_4px_0_#000] transition-transform hover:bg-[#FFF6D6] active:translate-y-[2px] active:shadow-[0_2px_0_#000]`}
       >
-        <div aria-hidden className="relative grid h-[84px] w-[84px] shrink-0 place-items-center rounded-[10px] border-2 border-ink bg-cube">
+        {/* 아이콘: Bob 사진 (회원 전용 DB에서 받음, 없으면 퍼즐 조각) */}
+        <div aria-hidden className="relative grid h-[84px] w-[84px] shrink-0 place-items-center overflow-hidden rounded-[10px] border-2 border-ink bg-cube">
+          <BobImage src="/api/private-assets/bob-hello.webp" alt="" width={80} height={80} fallback={<span className="text-[38px] leading-none">🧩</span>} />
           <span className="absolute left-1.5 top-1.5 rounded-[4px] border-2 border-ink bg-white px-1 font-latin text-[9px] font-semibold leading-tight">16:9</span>
-          <span className="text-[38px] leading-none">🧩</span>
         </div>
         <div className="min-w-0 flex-1">
           <p className="font-latin text-[12px] font-semibold tracking-[0.15em] text-inkMuted">TALK · {CALLOS_SLIDES.length} SLIDES</p>
-          <h2 className="mt-1 text-[19px] font-black leading-tight">CALLOS — 말없이 올라오는 증빙을 찾아 주는 브라우저 확장</h2>
+          <h2 className="mt-1 text-[19px] font-black leading-tight">{CALLOS_DECK.postTitle}</h2>
           <p className="mt-1 text-[13px] leading-snug text-inkMuted">{CALLOS_DECK.subtitle}</p>
         </div>
         <span aria-hidden className="text-[26px] font-black leading-none transition-transform group-hover:translate-x-1">

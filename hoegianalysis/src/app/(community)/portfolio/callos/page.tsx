@@ -20,7 +20,7 @@ export default function CallosTalkPage({ searchParams }: { searchParams: { v?: s
 
   return (
     <div className="flex flex-col gap-6">
-      <SubHeader title={CALLOS_DECK.title} blurb={CALLOS_DECK.subtitle} backHref="/portfolio" backLabel="포트폴리오" />
+      <SubHeader title={CALLOS_DECK.postTitle} blurb={CALLOS_DECK.subtitle} backHref="/portfolio" backLabel="포트폴리오" />
 
       {/* 디자인 안 고르기 */}
       <nav aria-label="디자인 안" className="grid grid-cols-3 gap-2">

@@ -19,6 +19,8 @@ export type CallosVersion = (typeof CALLOS_VERSIONS)[number]['id'];
 export const CALLOS_DECK = {
   slug: 'callos',
   title: 'CALLOS — 말없이 올라오는 증빙을 찾아 주는 브라우저 확장',
+  // 포트폴리오 목록·게시물 머리에 쓰는 제목 (슬라이드 아래 줄의 발표 제목은 title 그대로)
+  postTitle: 'CALLOS - AI 수업 발표자료',
   subtitle: '내부회계관리제도 운영평가를 돕는 SharePoint 확장 프로그램 만들기',
   speaker: '김진현 · 지익준 · 이승재 · 조현지',
 };
