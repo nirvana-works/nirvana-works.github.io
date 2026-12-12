@@ -317,9 +317,6 @@ export const CALLOS_SLIDES: Slide[] = [
           <div className="pt-[110px]">
             <BobPhoto pose="hello" h={420} tilt={4} alt="손을 흔드는 CALLOS 마스코트 고양이 Bob" />
           </div>
-          <p className="mt-2 text-right text-[12px]">
-            <Soft>Bob 그림 · sooony (rednote) · 팀 내부 공유</Soft>
-          </p>
         </div>
       </div>
     ),
