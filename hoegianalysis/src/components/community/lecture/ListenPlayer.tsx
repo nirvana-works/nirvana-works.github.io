@@ -95,6 +95,9 @@ export function ListenPlayer() {
   const [run, setRun] = useState(0); // 같은 장면을 처음부터 다시 틀 때 올린다
   const [copied, setCopied] = useState('');
   const [listOpen, setListOpen] = useState(false);
+  // 일시정지한 장면 번호. 다시 재생하면 이 장면은 멈춘 자리부터 이어 듣는다
+  const pausedAt = useRef(-1);
+  const [barFrom, setBarFrom] = useState(0); // 진행 막대를 이어서 그릴 시작 지점(초)
   const modeRef = useRef(mode);
   modeRef.current = mode;
 
@@ -108,10 +111,15 @@ export function ListenPlayer() {
   useEffect(() => {
     const ss = sentences(say);
     if (!playing) {
+      // 일시정지면 보던 자막과 요점을 그대로 둔다
+      if (pausedAt.current === idx) return;
       setRevealed(99);
       setSub(ss[0] ?? '');
       return;
     }
+    const resume = pausedAt.current === idx;
+    pausedAt.current = -1;
+    if (!resume) setBarFrom(0);
     let alive = true;
     const timers: ReturnType<typeof setTimeout>[] = [];
     const later = (fn: () => void, ms: number) => timers.push(setTimeout(() => alive && fn(), ms));
@@ -156,7 +164,7 @@ export function ListenPlayer() {
     const a = audioRef.current;
     let tick: ReturnType<typeof setInterval> | undefined;
     if (voice && a) {
-      a.src = audioSrc(idx);
+      if (!(resume && a.src.endsWith(audioSrc(idx)))) a.src = audioSrc(idx);
       a.playbackRate = speed;
       a.onended = () => alive && finish();
       // 자막은 오디오의 실제 재생 위치를 보고 고른다
@@ -171,7 +179,8 @@ export function ListenPlayer() {
         while (shown < itemCount && sentenceOf(shown) <= k) shown++;
         setRevealed((r) => Math.max(r, shown));
       };
-      setSub(ss[0] ?? '');
+      if (resume) syncSub();
+      else setSub(ss[0] ?? '');
       tick = setInterval(() => alive && syncSub(), 100);
       // 자동 재생이 막히거나 파일을 못 읽으면 소리 없이 시간만 흘려 넘긴다
       const fallback = () => {
@@ -203,12 +212,16 @@ export function ListenPlayer() {
 
   const go = useCallback((i: number) => {
     setStarted(true);
+    pausedAt.current = -1;
+    setBarFrom(0);
     setIdx(Math.max(0, Math.min(SCENES.length - 1, i)));
     setRun((n) => n + 1);
   }, []);
   // 이전/다음: 빠르게 연달아 눌러도 한 칸씩 움직이도록 직전 값에서 센다
   const step = useCallback((d: number) => {
     setStarted(true);
+    pausedAt.current = -1;
+    setBarFrom(0);
     setIdx((i) => Math.max(0, Math.min(SCENES.length - 1, i + d)));
     setRun((n) => n + 1);
   }, []);
@@ -217,14 +230,20 @@ export function ListenPlayer() {
     // iOS 사파리는 사용자가 누른 그 순간에 재생을 한 번 시작해야 소리가 풀린다
     const a = audioRef.current;
     if (voice && a) {
-      a.src = audioSrc(idx);
+      if (!(pausedAt.current === idx && a.src.endsWith(audioSrc(idx)))) a.src = audioSrc(idx);
       a.play().catch(() => {});
     }
     setStarted(true);
     setPlaying(true);
     setRun((n) => n + 1);
   };
-  const toggle = () => (!started || !playing ? start() : setPlaying(false));
+  const toggle = () => {
+    if (!started || !playing) return start();
+    pausedAt.current = idx;
+    const a = audioRef.current;
+    if (voice && a) setBarFrom(a.currentTime / speed);
+    setPlaying(false);
+  };
 
   // 단축키: 스페이스 = 재생/정지, ←/→ = 이전/다음
   const keyRef = useRef({ toggle, step });
@@ -270,7 +289,7 @@ export function ListenPlayer() {
           <div
             key={`${idx}-${run}-${playing}`}
             className="h-full bg-cube"
-            style={playing ? { width: '100%', animation: `hl-grow ${duration}s linear` } : { width: 0 }}
+            style={playing ? { width: '100%', animation: `hl-grow ${duration}s linear -${barFrom}s` } : { width: `${Math.min(100, (barFrom / duration) * 100)}%` }}
           />
         </div>
         {!started && (
