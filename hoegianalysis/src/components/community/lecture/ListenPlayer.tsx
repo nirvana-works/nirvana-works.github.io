@@ -117,7 +117,15 @@ export function ListenPlayer() {
     const later = (fn: () => void, ms: number) => timers.push(setTimeout(() => alive && fn(), ms));
 
     setRevealed(0);
-    for (let k = 0; k < itemCount; k++) later(() => setRevealed((r) => Math.max(r, k + 1)), duration * 0.9 * (k / (itemCount + 0.3)) * 1000 + 300);
+    // 요점 k번째가 켜지는 문장 번호: 요점을 문장들 사이에 고르게 놓되, 마지막 요점은 마지막 문장에서 켜진다
+    const n = ss.length;
+    const sentenceOf = (k: number) => Math.min(n - 1, Math.floor(((k + 1) * n) / (itemCount + 1)));
+    const timedReveals = () => {
+      for (let k = 0; k < itemCount; k++) {
+        const at = ss.slice(0, sentenceOf(k)).reduce((x, t) => x + t.length, 0) / say.length;
+        later(() => setRevealed((r) => Math.max(r, k + 1)), at * duration * 1000 + 300);
+      }
+    };
 
     const finish = () => {
       setRevealed(99);
@@ -158,6 +166,10 @@ export function ListenPlayer() {
         let k = 0;
         while (k + 1 < at.length && at[k + 1] <= t) k++;
         setSub(ss[Math.min(k, ss.length - 1)] ?? '');
+        // 화면 요점도 지금 읽는 문장까지만 켠다
+        let shown = 0;
+        while (shown < itemCount && sentenceOf(shown) <= k) shown++;
+        setRevealed((r) => Math.max(r, shown));
       };
       setSub(ss[0] ?? '');
       tick = setInterval(() => alive && syncSub(), 100);
@@ -165,12 +177,14 @@ export function ListenPlayer() {
       const fallback = () => {
         if (tick) clearInterval(tick);
         timedSubs();
+        timedReveals();
         later(finish, duration * 1000);
       };
       a.onerror = fallback;
       a.play().catch(fallback);
     } else {
       timedSubs();
+      timedReveals();
       later(finish, duration * 1000);
     }
 
