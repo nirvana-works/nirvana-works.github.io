@@ -2,12 +2,13 @@ import Link from 'next/link';
 import { FaceHeader } from '@/components/community/FaceHeader';
 import { PORTAL_PAGES } from '@/components/community/sections';
 import { COURSES } from '@/lib/courses/winter2026';
+import { BAF504_SCENES } from '@/lib/lectures/baf504';
 
 export const metadata = { title: '학사포탈' };
 
 // 학사포탈: 출석 성적표, 개설과목 같은 학사 정보 페이지로 들어가는 문
 export default function PortalPage() {
-  const counts: Record<string, string> = { '/courses': `${COURSES.length}개 과목` };
+  const counts: Record<string, string> = { '/courses': `${COURSES.length}개 과목`, '/lectures/baf504': `${BAF504_SCENES.length}장면` };
 
   return (
     <div className="flex flex-col gap-6">
@@ -38,6 +39,12 @@ export default function PortalPage() {
                   </span>
                 </div>
 
+              ) : p.href === '/lectures/baf504' ? (
+                // 듣는 강의: 파란 화면 위 노란 재생 스티커
+                <div aria-hidden className="relative grid h-[84px] w-[84px] shrink-0 place-items-center rounded-[10px] border-2 border-ink bg-cube">
+                  <span className="grid h-[42px] w-[42px] place-items-center rounded-full border-2 border-ink bg-sticker pl-[3px] text-[18px] leading-none">▶</span>
+                  <span className="absolute bottom-[5px] font-latin text-[11px] font-semibold tracking-[0.08em] text-white">BAF504</span>
+                </div>
               ) : (
                 // 모토 페이지: 포스터의 파랑 바탕에 문구를 그대로 옮긴 타일
                 <div aria-hidden className="grid h-[84px] w-[84px] shrink-0 place-items-center rounded-[10px] border-2 border-ink bg-cube text-center text-[19px] font-black leading-[1.05] tracking-[-0.03em] text-white">

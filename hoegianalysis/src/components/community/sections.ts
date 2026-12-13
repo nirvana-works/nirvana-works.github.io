@@ -6,6 +6,7 @@ export type FaceArt = 'megaphone' | 'calendar' | 'pencil' | 'gamepad' | 'grade' 
 export const PORTAL_PAGES = [
   { href: '/attendance', name: '출석 성적표', en: 'Report Card', blurb: '날짜별 출석부. 개근은 숨길 수 없습니다', image: null },
   { href: '/courses', name: '겨울학기 개설과목', en: 'Winter 2026', blurb: '필터로 찾고, 친구들이 듣는 과목과 수업 리뷰도 봅니다', image: '/hoegilab/course-nup-2.webp' },
+  { href: '/lectures/baf504', name: 'BAF504 투자분석 기말 대비', en: 'Final Review', blurb: '틀어 놓고 듣는 강의. 마코위츠, CAPM, 트레이너-블랙, 효율적 시장', image: null },
   { href: '/we-can', name: '회기분석 모토', en: 'Our Motto', blurb: 'We can do it. We can make everything we imagine.', image: null },
 ] as const;
 

@@ -360,3 +360,9 @@
   .slide-turn-next,
   .slide-turn-prev { animation: none; }
 }
+
+/* 듣는 강의 장면 진행 막대 */
+@keyframes hl-grow {
+  from { width: 0; }
+  to { width: 100%; }
+}
