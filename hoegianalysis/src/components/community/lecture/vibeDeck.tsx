@@ -270,7 +270,7 @@ function Go({ href, label = '열어 보기', className = '' }: { href: string; l
 }
 
 // 교훈 한 장: 왼쪽 실제 이야기, 오른쪽 파란 메시지 카드
-function Lesson({ no, title, story, msg, tap = true }: { no: number; title: ReactNode; story: string[]; msg: ReactNode; tap?: boolean }) {
+function Lesson({ no, title, story, msg, tap = false }: { no: number; title: ReactNode; story: string[]; msg: ReactNode; tap?: boolean }) {
   const card = (
     <Card tone="blue" className="px-9 py-8">
       <p className="font-latin text-[17px] font-semibold tracking-[0.16em] text-white/80">MESSAGE</p>
@@ -774,7 +774,6 @@ export const VIBE_SLIDES: Slide[] = [
     body: (
       <Lesson
         no={3}
-        tap={false}
         title="범위를 통제한다"
         story={['투자분석 교수님 간담회용 오징어 게임 Q&A 앱\n처음부터 "일회용 앱"으로 범위 확정', '기능 추가 없이 연출 하나에 집중']}
         msg={
@@ -793,7 +792,6 @@ export const VIBE_SLIDES: Slide[] = [
     body: (
       <Lesson
         no={4}
-        tap={false}
         title="팀으로 일하는 방식이 바뀐다"
         story={['팩맨 실습:\n팀원별 역할 문서(기획, 디자인 사양)를 Drive에 작성', '"update" 한마디로 변경된 문서를 읽어 게임에 반영']}
         msg={
