@@ -5,6 +5,7 @@ import { BobImage } from '@/components/community/lecture/BobImage';
 import { CASHFLOW_DECK, CASHFLOW_SLIDES } from '@/components/community/lecture/cashflowDeck';
 import { VIBE_DECK } from '@/components/community/lecture/vibeDeck';
 import { isAdmin } from '@/lib/adminAuth';
+import { FranklinNote } from '@/components/community/FranklinNote';
 
 export const metadata = { title: '포트폴리오' };
 
@@ -106,6 +107,20 @@ export default function PortfolioPage() {
           {inner}
         </div>
       )}
+      {/* 화폐로 보는 인물 평전: 아직 준비 중이라 목록에만 '추후 공개'로 둔다 */}
+      <div aria-disabled="true" className={`${box} border-dashed bg-white/60`}>
+        <div aria-hidden className="relative h-[84px] w-[84px] shrink-0 overflow-hidden rounded-[10px] border-2 border-ink">
+          <FranklinNote className="block h-full w-full" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="font-latin text-[12px] font-semibold tracking-[0.15em] text-inkMuted">ESSAY · MONEY &amp; PEOPLE</p>
+          <h2 className="mt-1 text-[19px] font-black leading-tight">화폐로 보는 인물 평전</h2>
+          <p className="mt-1 text-[13px] leading-snug text-inkMuted">지폐 속 인물을 따라 읽는 경제·역사 이야기</p>
+        </div>
+        <div className="flex shrink-0 flex-col items-end justify-center">
+          <p className="rounded-full border-2 border-ink bg-sticker px-2.5 py-0.5 text-[12px] font-black">추후 공개</p>
+        </div>
+      </div>
     </div>
   );
 }
