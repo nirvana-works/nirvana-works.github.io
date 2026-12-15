@@ -848,7 +848,9 @@ export const VIBE_SLIDES: Slide[] = [
         <p className="mt-10 text-[72px] font-black leading-[1.2] tracking-[-0.03em]">지시 → 사용 → 재지시</p>
         <Tap label="그래서 바이브 코딩은?" className="mt-4">
           <p className="text-[72px] font-black leading-[1.2] tracking-[-0.03em]">
-            <Mark>이 고리를 빠르게 반복</Mark>하는 것이 바이브 코딩
+            <Mark>이 고리를 빠르게 반복</Mark>하는 것이
+            <br />
+            바이브 코딩
           </p>
         </Tap>
         <p className="mt-10 text-[30px] font-bold text-inkMuted">단, 전체 구조(실행 위치, 데이터 저장 위치, 비밀 보관 위치) 파악은 사람 몫</p>
