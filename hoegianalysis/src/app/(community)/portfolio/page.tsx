@@ -3,6 +3,7 @@ import { SubHeader } from '@/components/community/SubHeader';
 import { CALLOS_DECK, CALLOS_SLIDES } from '@/components/community/lecture/callosDeck';
 import { BobImage } from '@/components/community/lecture/BobImage';
 import { CASHFLOW_DECK, CASHFLOW_SLIDES } from '@/components/community/lecture/cashflowDeck';
+import { VIBE_DECK } from '@/components/community/lecture/vibeDeck';
 import { isAdmin } from '@/lib/adminAuth';
 
 export const metadata = { title: '포트폴리오' };
@@ -88,9 +89,9 @@ export default function PortfolioPage() {
           </div>
         </div>
         <div className="min-w-0 flex-1">
-          <p className="font-latin text-[12px] font-semibold tracking-[0.15em] text-inkMuted">TALK · VIBE CODING</p>
+          <p className="font-latin text-[12px] font-semibold tracking-[0.15em] text-inkMuted">LECTURE · VIBE CODING</p>
           <h2 className="mt-1 text-[19px] font-black leading-tight">바이브 코딩은 무엇일까?</h2>
-          <p className="mt-1 text-[13px] leading-snug text-inkMuted">이 사이트를 AI에게 말로 시켜 만든 이야기와 그 말을 처음 꺼낸 사람</p>
+          <p className="mt-1 text-[13px] leading-snug text-inkMuted">{VIBE_DECK.subtitle}</p>
         </div>
         <span aria-hidden className="text-[26px] font-black leading-none transition-transform group-hover:translate-x-1">
           ›
