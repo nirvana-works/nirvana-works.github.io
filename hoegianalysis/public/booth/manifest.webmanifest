@@ -1,0 +1,23 @@
+{
+  "name": "네컷부스 크리스마스",
+  "short_name": "네컷부스",
+  "id": "/booth",
+  "start_url": "/booth",
+  "scope": "/booth",
+  "display": "fullscreen",
+  "background_color": "#ece1c8",
+  "theme_color": "#ece1c8",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "/booth/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/booth/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
