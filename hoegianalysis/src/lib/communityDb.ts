@@ -6,7 +6,7 @@ let initPromise: Promise<void> | null = null;
 
 // 스키마(테이블·컬럼)를 바꿀 때마다 이 값을 바꿔 주세요. 같은 값이 이미 기록돼 있으면 서버가 새로 켜질 때
 // 수십 번의 테이블 확인을 건너뛰고 한 번만 확인한다 (원격 DB가 느릴 때 첫 방문이 오류 나던 문제를 줄이기 위해)
-const SCHEMA_VERSION = '2026-11-23-members-message';
+const SCHEMA_VERSION = '2026-12-19-gift-game';
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -132,6 +132,30 @@ async function runInit(): Promise<void> {
 
     CREATE INDEX IF NOT EXISTS idx_notices_created ON notices(created_at);
     CREATE UNIQUE INDEX IF NOT EXISTS idx_notices_event ON notices(event_id) WHERE event_id IS NOT NULL;
+
+    -- 선물 터치 게임: 방 하나(code)에 라운드마다 주는 사람 1명, 터치를 가장 많이 한 사람이 받는다
+    CREATE TABLE IF NOT EXISTS gift_rooms (
+      code TEXT PRIMARY KEY,
+      host_key TEXT NOT NULL,
+      status TEXT NOT NULL,
+      round_no INTEGER NOT NULL DEFAULT 0,
+      giver_id TEXT,
+      winner_id TEXT,
+      start_at INTEGER NOT NULL DEFAULT 0,
+      ends_at INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS gift_players (
+      id TEXT PRIMARY KEY,
+      room_code TEXT NOT NULL,
+      name TEXT NOT NULL,
+      device_id TEXT NOT NULL,
+      taps INTEGER NOT NULL DEFAULT 0,
+      gave_round INTEGER NOT NULL DEFAULT 0,
+      got_round INTEGER NOT NULL DEFAULT 0,
+      joined_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_gift_players_room ON gift_players(room_code, joined_at);
 
     -- 마피아 게임: 방, 참가자, 밤 행동·낮 투표
     CREATE TABLE IF NOT EXISTS mafia_games (
