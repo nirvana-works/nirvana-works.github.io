@@ -125,7 +125,7 @@ export default function GiftPhone({ code }: { code: string }) {
       <Frame>
         <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/gift/card.jpg" alt="Merry Christmas" className="max-h-[42vh] rounded-md border-2 border-[#2f4a38] shadow-lg" />
+          <img src="/gift/card.jpg" alt="Merry Christmas" className="max-h-[36vh] rounded-md border-2 border-[#2f4a38] shadow-lg" />
           <h1 className="text-[24px] font-black text-[#9e2b2b]">선물 받으러 체크인!</h1>
           <p className="text-[14px] text-[#2f4a38]/70">방 코드 {state.code}</p>
           <input
@@ -214,19 +214,20 @@ export default function GiftPhone({ code }: { code: string }) {
           e.preventDefault();
           onTap();
         }}
-        className="my-3 flex min-h-[60vh] w-full flex-1 touch-manipulation select-none flex-col items-center justify-center gap-2 rounded-3xl border-[3px] border-[#2f4a38] bg-[#9e2b2b] text-[#f6ecd3] shadow-lg active:scale-[0.98] active:bg-[#b83535]"
+        className="my-3 flex min-h-[60vh] w-full flex-1 touch-manipulation select-none flex-col items-center justify-center gap-3 text-[#9e2b2b] active:scale-[0.96]"
         style={{ WebkitTapHighlightColor: 'transparent', touchAction: 'manipulation' }}
       >
-        <span className="text-[72px]">🎁</span>
-        <span className="text-[34px] font-black">마구 터치!</span>
-        <span className="text-[52px] font-black tabular-nums">{mine}</span>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/gift/gift.png" alt="" draggable={false} className="w-[62%] max-w-[300px] drop-shadow-xl" />
+        <span className="text-[32px] font-black">마구 터치!</span>
+        <span className="text-[56px] font-black tabular-nums text-[#2f4a38]">{mine}</span>
       </button>
     </Frame>
   );
 }
 
 function Frame({ children }: { children: React.ReactNode }) {
-  return <div className="flex min-h-screen flex-col bg-[#ece1c8] p-5 font-body text-[#2f4a38]">{children}</div>;
+  return <div style={{ background: '#ece1c8 url(/gift/frame.jpg) center top / 100% 100% no-repeat fixed' }} className="flex min-h-screen flex-col px-9 pb-14 pt-16 font-body text-[#2f4a38]">{children}</div>;
 }
 
 function Msg({ big, text, sub }: { big: string; text: string; sub?: string }) {
