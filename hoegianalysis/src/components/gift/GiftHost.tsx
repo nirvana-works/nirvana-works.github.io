@@ -139,7 +139,7 @@ export default function GiftHost() {
   }
   const targetY = targetIdx >= 0 ? ((targetIdx + 0.5) / line.length) * 100 : 50;
   sleighY.current += (targetY - sleighY.current) * (state.status === 'result' ? 0.18 : 0.09);
-  const sleighX = 31 + prog * 19; // % (왼쪽 주는 사람 → 오른쪽 줄 앞)
+  const sleighX = 32 + prog * 15; // % (왼쪽 주는 사람 → 오른쪽 줄 앞)
 
   return (
     <Shell>
@@ -196,12 +196,12 @@ export default function GiftHost() {
             </p>
           )}
         </div>
-          <div className="relative overflow-hidden rounded-2xl border-[3px] border-[#2f4a38] shadow-lg" style={{ background: 'radial-gradient(ellipse at 70% 30%, #34566a 0%, #1f3b4d 55%, #16293a 100%)', height: 'calc(100vh - 250px)', minHeight: 340 }}>
+          <div className="relative overflow-hidden rounded-2xl border-[3px] border-[#2f4a38] shadow-lg" style={{ background: '#1f3b4d url(/gift/bg.jpg) center bottom / cover no-repeat', height: 'calc(100vh - 250px)', minHeight: 340 }}>
             {/* 눈 내리는 밤하늘 느낌의 바닥선 */}
-            <div className="absolute inset-x-0 bottom-0 h-3 bg-white/80" />
             {/* 주는 사람 */}
-            <div className="absolute left-3 top-1/2 flex w-[15%] -translate-y-1/2 flex-col items-center gap-2 text-center text-white">
-              <span className="text-[56px]">🎁</span>
+            <div className="absolute left-3 top-1/2 flex w-[14%] -translate-y-1/2 flex-col items-center gap-2 rounded-xl bg-[#10222f]/75 px-1 py-3 text-center text-white">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/gift/gift.png" alt="" className="w-[clamp(56px,7vw,110px)] drop-shadow-lg" />
               <span className="text-[13px] text-white/70">주는 사람</span>
               <span className="break-keep text-[clamp(20px,3vw,40px)] font-black leading-tight">{giver?.name}</span>
             </div>
@@ -210,7 +210,7 @@ export default function GiftHost() {
               {line.map((p) => {
                 const isWin = state.status === 'result' && p.id === state.winnerId;
                 return (
-                  <div key={p.id} className={`relative flex min-h-0 flex-1 items-center overflow-hidden rounded-lg px-3 ${isWin ? 'bg-[#e8c36a] text-[#3a1010]' : 'bg-white/10 text-white'}`} style={{ margin: '1px 0' }}>
+                  <div key={p.id} className={`relative flex min-h-0 flex-1 items-center overflow-hidden rounded-lg px-3 ${isWin ? 'bg-[#e8c36a] text-[#3a1010]' : 'bg-[#10222f]/70 text-white backdrop-blur-[1px]'}`} style={{ margin: '1px 0' }}>
                     <div className="absolute inset-y-0 left-0 bg-white/20" style={{ width: `${(p.taps / maxTaps) * 100}%`, transition: 'width .3s' }} />
                     <span className="relative z-10 truncate text-[clamp(13px,1.8vw,24px)] font-bold">{p.name}</span>
                     <span className="relative z-10 ml-auto pl-2 text-[clamp(12px,1.5vw,20px)] tabular-nums opacity-80">{p.taps}</span>
@@ -221,10 +221,10 @@ export default function GiftHost() {
             {/* 썰매 */}
             <div
               className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-1/2 select-none leading-none"
-              style={{ left: `${sleighX}%`, top: `${sleighY.current}%`, transform: `translate(-50%, -50%) rotate(${(targetY - sleighY.current) * -0.25}deg)` }}
+              style={{ left: `${sleighX}%`, top: `${sleighY.current}%`, transform: `translate(-50%, -50%) rotate(${(targetY - sleighY.current) * -0.06}deg)` }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/gift/sleigh.png" alt="" draggable={false} style={{ width: 'clamp(150px, 22vw, 320px)' }} />
+              <img src="/gift/sleigh.png" alt="" draggable={false} style={{ width: 'clamp(220px, 31vw, 520px)' }} />
             </div>
           </div>
           </>
