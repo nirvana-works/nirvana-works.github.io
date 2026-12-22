@@ -366,3 +366,17 @@
   from { width: 0; }
   to { width: 100%; }
 }
+
+/* 미니홈피 팝업: 방을 누르면 창이 톡 열린다 */
+@keyframes mh-open {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+.mh-window {
+  animation: mh-open 180ms ease-out;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.55) 1.2px, transparent 1.4px);
+  background-size: 8px 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mh-window { animation: none; }
+}

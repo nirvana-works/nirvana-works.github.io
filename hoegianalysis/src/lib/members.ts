@@ -265,7 +265,18 @@ export async function adminUpdateMember(
       return { ok: true, tempPassword };
     }
     case 'delete':
-      await db.batch([kickOut, { sql: 'DELETE FROM members WHERE id = ?', args: [id] }], 'write');
+      await db.batch(
+        [
+          kickOut,
+          { sql: 'DELETE FROM minihomes WHERE member_id = ?', args: [id] },
+          { sql: 'DELETE FROM minihome_photos WHERE member_id = ?', args: [id] },
+          { sql: 'DELETE FROM minihome_posts WHERE home_id = ? OR author_id = ?', args: [id, id] },
+          { sql: 'DELETE FROM minihome_visits WHERE home_id = ? OR visitor_id = ?', args: [id, id] },
+          { sql: 'DELETE FROM minihome_ilchon WHERE from_id = ? OR to_id = ?', args: [id, id] },
+          { sql: 'DELETE FROM members WHERE id = ?', args: [id] },
+        ],
+        'write',
+      );
       return { ok: true };
   }
 }

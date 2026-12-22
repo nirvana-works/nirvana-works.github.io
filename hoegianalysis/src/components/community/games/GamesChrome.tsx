@@ -7,6 +7,7 @@ import { FaceHeader } from '../FaceHeader';
 // 게임 탭. 게임이 늘면 여기에 한 줄씩 추가한다
 export const GAMES = [
   { href: '/games/mafia', label: '마피아' },
+  { href: '/games/wall', label: '낙서 벽' },
   { href: '/games/poker', label: '인디언 포커' },
   { href: '/games/lexio', label: '렉시오' },
   { href: '/games/hwatu', label: '화투점' },

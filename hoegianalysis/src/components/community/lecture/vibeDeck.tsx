@@ -44,7 +44,7 @@ const SHOWCASE: { group: string; tone: 'blue' | 'yellow' | 'white' | 'olive'; it
     tone: 'yellow',
     items: [
       { name: '회기랩 큐브 홈', what: '6면 = 6개 메뉴', href: '/' },
-      { name: '낙서벽', what: '누르는 자리에 낙서 남기기', href: '/wall' },
+      { name: '낙서벽', what: '누르는 자리에 낙서 남기기', href: '/games/wall' },
       { name: '학교 일정', what: '분류별 스티커 캘린더', href: '/schedule' },
     ],
   },
