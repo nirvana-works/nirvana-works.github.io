@@ -1,5 +1,9 @@
-import { SubHeader } from '@/components/community/SubHeader';
+import { Gowun_Batang } from 'next/font/google';
+import { BookReader } from '@/components/community/book/BookReader';
 import { CURRENCY_SERIES } from '@/components/community/currencySeries';
+import CurrencySeriesPage from '../page';
+
+const book = Gowun_Batang({ weight: ['400', '700'], subsets: ['latin'], variable: '--font-book' });
 
 export const metadata = { title: `서론 · ${CURRENCY_SERIES.title}` };
 
@@ -18,32 +22,24 @@ const AFTER_PHOTO = [
   '그럼 지금부터 우리가 자주 가는 나라뿐 아니라, 내가 여행했던 낯선 나라들까지 화폐를 따라 함께 여행해 보자.',
 ];
 
-// 연재 첫 글: 서론
+// 연재 첫 글: 서론. 연재 목록 위에 작은 책이 뜨고, 누르면 화면 가득 펼쳐진다
 export default function CurrencyIntroPage() {
   return (
-    <div className="flex flex-col gap-6">
-      <SubHeader title="서론" blurb={CURRENCY_SERIES.title} backHref={CURRENCY_SERIES.href} backLabel={CURRENCY_SERIES.title} />
-      <article className="flex flex-col gap-6 text-[16px] leading-[1.9]">
-        {BEFORE_PHOTO.map((p) => (
-          <p key={p}>{p}</p>
-        ))}
-        <figure className="mx-auto w-full max-w-md">
-          <img
-            src="/hoegilab/currency-notes.webp"
-            alt="중국, 필리핀, 북한, 미국, 일본 등 여러 나라의 지폐가 겹쳐 쌓인 모습"
-            width={1200}
-            height={1500}
-            className="block h-auto w-full rounded-[14px] border-2 border-ink"
-          />
-          <figcaption className="mt-2 text-center text-[13px] leading-snug text-inkMuted">
-            여러 나라를 여행하며 모은 지폐들(일부는 기념품). 저마다의 얼굴에는 저마다의 이야기가 담겨 있다.
-          </figcaption>
-        </figure>
-        {AFTER_PHOTO.map((p) => (
-          <p key={p}>{p}</p>
-        ))}
-        <p className="text-right text-[14px] text-inkMuted">2026년 12월 25일, 마흔한 번째 생일에 청량리 어느 카페에서</p>
-      </article>
+    <div className={book.variable}>
+      <CurrencySeriesPage />
+      <BookReader
+        series={CURRENCY_SERIES.title}
+        title="서론"
+        before={BEFORE_PHOTO}
+        photo={{
+          src: '/hoegilab/currency-notes.webp',
+          alt: '중국, 필리핀, 북한, 미국, 일본 등 여러 나라의 지폐가 겹쳐 쌓인 모습',
+          caption: '여러 나라를 여행하며 모은 지폐들(일부는 기념품). 저마다의 얼굴에는 저마다의 이야기가 담겨 있다.',
+        }}
+        after={AFTER_PHOTO}
+        signoff="2026년 12월 25일, 마흔한 번째 생일에 청량리 어느 카페에서"
+        closeHref={CURRENCY_SERIES.href}
+      />
     </div>
   );
 }
