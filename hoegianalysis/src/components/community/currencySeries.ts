@@ -1,0 +1,7 @@
+// 연재 '화폐로 보는 인물 평전'. 새 글을 올리면 episodes 끝에 한 줄 추가한다
+export const CURRENCY_SERIES = {
+  title: '화폐로 보는 인물 평전',
+  subtitle: '지폐 속 인물을 따라 읽는 경제·역사 이야기',
+  href: '/portfolio/currency',
+  episodes: [{ slug: 'intro', title: '서론', date: '2026년 12월 25일' }],
+};
