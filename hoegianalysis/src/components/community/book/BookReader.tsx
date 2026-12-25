@@ -292,6 +292,13 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      // 브라우저가 Esc로 책을 바로 닫아 버리는 경우가 있어 직접 처리한다
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (popupRef.current) setPopup(null);
+        else close();
+        return;
+      }
       if (popupRef.current) return;
       if (e.key === 'ArrowRight' || e.key === 'PageDown') {
         e.preventDefault();
@@ -304,7 +311,7 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [go, open]);
+  }, [close, go, open]);
 
   // 손가락을 따라 넘기기. 거의 안 움직였으면 누른 쪽으로 한 장
   const down = (e: React.PointerEvent) => {
@@ -538,6 +545,10 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
         e.preventDefault();
         if (popup) setPopup(null);
         else close();
+      }}
+      onClose={() => {
+        // 뒤로 가기 동작 등으로 브라우저가 닫았을 때도 목록으로 돌아간다
+        if (dialog.current && !dialog.current.open) router.push(closeHref, { scroll: false });
       }}
       onClick={(e) => {
         if (stage === 'closed' && e.target === e.currentTarget) close();
