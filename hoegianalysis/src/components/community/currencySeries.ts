@@ -3,5 +3,8 @@ export const CURRENCY_SERIES = {
   title: '화폐로 보는 인물 평전',
   subtitle: '지폐 속 인물을 따라 읽는 경제·역사 이야기',
   href: '/portfolio/currency',
-  episodes: [{ slug: 'intro', title: '서론', date: '2026년 12월 25일' }],
+  episodes: [
+    { slug: 'intro', title: '서론', date: '2026년 12월 25일' },
+    { slug: 'franklin', title: '1장 벤저민 프랭클린: 100달러의 얼굴은 왜 대통령이 아닐까', date: '2026년 12월 25일' },
+  ],
 };
