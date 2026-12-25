@@ -1,5 +1,5 @@
 import { Gowun_Batang } from 'next/font/google';
-import { BookReader } from '@/components/community/book/BookReader';
+import { BookReader, type Block } from '@/components/community/book/BookReader';
 import { CURRENCY_SERIES } from '@/components/community/currencySeries';
 import CurrencySeriesPage from '../page';
 
@@ -30,13 +30,20 @@ export default function CurrencyIntroPage() {
       <BookReader
         series={CURRENCY_SERIES.title}
         title="서론"
-        before={BEFORE_PHOTO}
-        photo={{
-          src: '/hoegilab/currency-notes.webp',
-          alt: '중국, 필리핀, 북한, 미국, 일본 등 여러 나라의 지폐가 겹쳐 쌓인 모습',
-          caption: '여러 나라를 여행하며 모은 지폐들(일부는 기념품). 저마다의 얼굴에는 저마다의 이야기가 담겨 있다.',
-        }}
-        after={AFTER_PHOTO}
+        sections={[
+          [
+            ...BEFORE_PHOTO.map((text): Block => ({ t: 'p', text })),
+            {
+              t: 'fig',
+              src: '/hoegilab/currency-notes.webp',
+              w: 1200,
+              h: 1500,
+              alt: '중국, 필리핀, 북한, 미국, 일본 등 여러 나라의 지폐가 겹쳐 쌓인 모습',
+              caption: '여러 나라를 여행하며 모은 지폐들(일부는 기념품). 저마다의 얼굴에는 저마다의 이야기가 담겨 있다.',
+            },
+            ...AFTER_PHOTO.map((text): Block => ({ t: 'p', text, keep: text.length < 120 })),
+          ],
+        ]}
         signoff="2026년 12월 25일, 마흔한 번째 생일에 청량리 어느 카페에서"
         closeHref={CURRENCY_SERIES.href}
       />

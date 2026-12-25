@@ -1,17 +1,32 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import styles from './book.module.css';
 
-type Photo = { src: string; alt: string; caption: string };
+// 본문 조각. p의 text에 있는 [1] 같은 표시는 notes의 주석으로 이어진다
+export type Figure = {
+  t: 'fig';
+  src: string;
+  w: number;
+  h: number;
+  alt: string;
+  caption: string;
+  credit?: string; // 그림 밑에 작게 붙는 출처·이용 조건
+  maxWidth?: number; // 이보다 크게 보여 주지 않는다. 정하면 눌러서 크게 보기도 꺼진다
+  reserve?: number; // 같은 쪽에 남겨 둘 줄 수 (설명, 제목 자리)
+};
+export type Block = { t: 'p'; text: string; keep?: boolean } | { t: 'h'; text: string } | Figure;
+type Credit = { name: string; credit: string; urls: string[] };
 type Props = {
   series: string;
   title: string;
-  before: string[];
-  photo: Photo;
-  after: string[];
-  signoff: string;
+  heading?: string; // 첫 쪽의 큰 제목. 없으면 title
+  subtitle?: string;
+  sections: Block[][]; // 절마다 새 쪽에서 시작한다
+  notes?: string[];
+  credits?: Credit[];
+  signoff?: string;
   closeHref: string;
 };
 
@@ -21,6 +36,7 @@ type Geo = { vw: number; vh: number; two: boolean; pw: number; ph: number; tw: n
 type Stage = 'closed' | 'moving' | 'open';
 
 const GAP = 80;
+const NOTE = /(\[\d+\])/;
 const useIsoLayout = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -77,7 +93,7 @@ function Rosette({ className }: { className?: string }) {
   );
 }
 
-export function BookReader({ series, title, before, photo, after, signoff, closeHref }: Props) {
+export function BookReader({ series, title, heading, subtitle, sections, notes = [], credits = [], signoff, closeHref }: Props) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const measurer = useRef<HTMLDivElement>(null);
@@ -88,10 +104,14 @@ export function BookReader({ series, title, before, photo, after, signoff, close
   const castR = useRef<HTMLDivElement>(null);
   const raf = useRef(0);
   const p = useRef(0);
-  const drag = useRef<{ x: number; y: number; lastX: number; lastT: number; v: number; dir: 0 | 1 | -1 } | null>(null);
+  const drag = useRef<{ x: number; y: number; lastX: number; lastT: number; v: number; dir: 0 | 1 | -1; hit: HTMLElement | null } | null>(null);
 
   const [geo, setGeo] = useState<Geo | null>(null);
-  const [count, setCount] = useState(1);
+  const [counts, setCounts] = useState<number[]>([1]); // 절마다의 쪽수
+  const [popup, setPopup] = useState<{ note: number } | { fig: Figure } | null>(null);
+  const popupRef = useRef(popup);
+  popupRef.current = popup;
+  const count = counts.reduce((a, b) => a + b, 0);
   const [view, setView] = useState(0);
   const [turn, setTurn] = useState<number | null>(null); // 넘어가는 중인 장: view i와 i+1 사이
   const [stage, setStage] = useState<Stage>('closed');
@@ -137,7 +157,9 @@ export function BookReader({ series, title, before, photo, after, signoff, close
     if (!geo) return;
     const run = () => {
       const m = measurer.current;
-      if (m) setCount(Math.max(1, Math.round((m.scrollWidth + GAP) / (geo.tw + GAP))));
+      if (!m) return;
+      const next = Array.from(m.children, (c) => Math.max(1, Math.round((c.scrollWidth + GAP) / (geo.tw + GAP))));
+      setCounts((prev) => (prev.length === next.length && prev.every((n, i) => n === next[i]) ? prev : next));
     };
     run();
     let live = true;
@@ -270,6 +292,14 @@ export function BookReader({ series, title, before, photo, after, signoff, close
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      // 브라우저가 Esc로 책을 바로 닫아 버리는 경우가 있어 직접 처리한다
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (popupRef.current) setPopup(null);
+        else close();
+        return;
+      }
+      if (popupRef.current) return;
       if (e.key === 'ArrowRight' || e.key === 'PageDown') {
         e.preventDefault();
         if (stageRef.current === 'closed') open();
@@ -281,14 +311,14 @@ export function BookReader({ series, title, before, photo, after, signoff, close
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [go, open]);
+  }, [close, go, open]);
 
   // 손가락을 따라 넘기기. 거의 안 움직였으면 누른 쪽으로 한 장
   const down = (e: React.PointerEvent) => {
     if (stage !== 'open' || e.button !== 0 || (e.target as HTMLElement).closest('button')) return;
     if (turnRef.current !== null) settle(turnRef.current, target.current);
     e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { x: e.clientX, y: e.clientY, lastX: e.clientX, lastT: e.timeStamp, v: 0, dir: 0 };
+    drag.current = { x: e.clientX, y: e.clientY, lastX: e.clientX, lastT: e.timeStamp, v: 0, dir: 0, hit: (e.target as HTMLElement).closest<HTMLElement>('[data-note],[data-zoom]') };
   };
   const move = (e: React.PointerEvent) => {
     const d = drag.current;
@@ -314,7 +344,13 @@ export function BookReader({ series, title, before, photo, after, signoff, close
     drag.current = null;
     if (!d || !geo) return;
     if (!d.dir) {
-      if (e.type === 'pointerup' && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) go(e.clientX > geo.vw * (geo.two ? 0.5 : 0.35) ? 1 : -1);
+      if (e.type !== 'pointerup' || Math.hypot(e.clientX - d.x, e.clientY - d.y) >= 8) return;
+      if (d.hit?.dataset.note) return setPopup({ note: Number(d.hit.dataset.note) });
+      if (d.hit?.dataset.zoom) {
+        const fig = sections.flat().find((b): b is Figure => b.t === 'fig' && b.src === d.hit?.dataset.zoom);
+        return setPopup(fig ? { fig } : null);
+      }
+      go(e.clientX > geo.vw * (geo.two ? 0.5 : 0.35) ? 1 : -1);
       return;
     }
     const i = turnRef.current;
@@ -327,40 +363,131 @@ export function BookReader({ series, title, before, photo, after, signoff, close
     animate(p.current, to, 220 + 480 * Math.abs(to - p.current), paint, () => settle(i, to));
   };
 
-  const flow = (
-    <>
+  // 주석 표시를 작은 번호로. 누르면 주석이 뜬다
+  const inline = (text: string) =>
+    notes.length === 0
+      ? text
+      : text.split(NOTE).map((part, i) => {
+          const n = i % 2 ? Number(part.slice(1, -1)) : 0;
+          return n && notes[n - 1] ? (
+            <sup key={i} data-note={n} className={styles.ref}>
+              {n}
+            </sup>
+          ) : (
+            part
+          );
+        });
+
+  // 그림이 늦게 떠도 쪽수가 바뀌지 않게 크기를 미리 정한다
+  const figure = (b: Figure) => {
+    if (!geo) return null;
+    const line = Math.round(geo.fs * 1.85);
+    const reserve = b.reserve ?? (geo.vh < 500 ? 4 : b.credit ? 6 : 5);
+    const maxH = Math.max(line * 3, geo.th - line * reserve);
+    const w = Math.floor(Math.min(geo.tw, b.maxWidth ?? Infinity, (maxH * b.w) / b.h));
+    return (
+      <figure key={b.src}>
+        <img src={b.src} alt="" draggable={false} data-zoom={b.maxWidth ? undefined : b.src} style={{ width: w, height: Math.round((w * b.h) / b.w) }} />
+        <figcaption>
+          {b.caption}
+          {b.credit && <span className={styles.credit}>{b.credit}</span>}
+        </figcaption>
+      </figure>
+    );
+  };
+
+  const block = (b: Block) => {
+    if (b.t === 'fig') return figure(b);
+    if (b.t === 'h')
+      return (
+        <h3 key={b.text} className={styles.sectionHead}>
+          {b.text}
+        </h3>
+      );
+    return (
+      <p key={b.text} className={b.keep ? styles.keep : undefined}>
+        {inline(b.text)}
+      </p>
+    );
+  };
+
+  const flows = sections.map((blocks, s) => {
+    const opener = s === 0 && (
       <header className={styles.opener}>
         <p>{series}</p>
-        <h2>{title}</h2>
+        <h2>{heading ?? title}</h2>
+        {subtitle && <p>{subtitle}</p>}
       </header>
-      {before.map((t) => (
-        <p key={t}>{t}</p>
-      ))}
-      <figure>
-        <img src={photo.src} alt="" draggable={false} />
-        <figcaption>{photo.caption}</figcaption>
-      </figure>
-      {after.slice(0, -1).map((t) => (
-        <p key={t} className={t.length < 120 ? styles.keep : undefined}>
-          {t}
-        </p>
-      ))}
-      {/* 맺음 날짜만 다음 쪽에 홀로 남지 않게 마지막 문단과 묶는다 */}
-      <div className={styles.keep}>
-        <p>{after[after.length - 1]}</p>
-        <p className={styles.signoff}>{signoff}</p>
-      </div>
-    </>
-  );
+    );
+    const lastBlock = blocks[blocks.length - 1];
+    if (!signoff || s < sections.length - 1 || lastBlock.t !== 'p')
+      return (
+        <Fragment key={s}>
+          {opener}
+          {blocks.map(block)}
+        </Fragment>
+      );
+    return (
+      <Fragment key={s}>
+        {opener}
+        {blocks.slice(0, -1).map(block)}
+        {/* 맺음 날짜만 다음 쪽에 홀로 남지 않게 마지막 문단과 묶는다 */}
+        <div className={styles.keep}>
+          <p>{inline(lastBlock.text)}</p>
+          <p className={styles.signoff}>{signoff}</p>
+        </div>
+      </Fragment>
+    );
+  });
+  if (notes.length)
+    flows.push(
+      <Fragment key="notes">
+        <h3 className={styles.sectionHead}>인물 주석</h3>
+        <ol className={styles.notes}>
+          {notes.map((t, i) => (
+            <li key={i}>
+              <span>{i + 1}</span>
+              {t}
+            </li>
+          ))}
+        </ol>
+      </Fragment>,
+    );
+  if (credits.length)
+    flows.push(
+      <Fragment key="credits">
+        <h3 className={styles.sectionHead}>그림 출처</h3>
+        <ul className={styles.notes}>
+          {credits.map((c) => (
+            <li key={c.name}>
+              {c.name}: {c.credit}
+              {c.urls.map((u) => (
+                <span key={u} className={styles.url}>
+                  {u}
+                </span>
+              ))}
+            </li>
+          ))}
+        </ul>
+      </Fragment>,
+    );
+
+  // 전체에서 n번째 쪽이 몇 번째 절의 몇 번째 쪽인지
+  const locate = (n: number) => {
+    let s = 0;
+    while (s < counts.length - 1 && n >= counts[s]) n -= counts[s++];
+    return { s, n };
+  };
 
   const flowStyle = geo ? { width: geo.tw, height: geo.th, columnWidth: geo.tw, columnGap: GAP } : undefined;
 
   const page = (leaf: Leaf | null, side: 'l' | 'r') => {
     if (!geo || !leaf) return <div className={`${styles.page} ${styles.blankBack}`} style={geo ? { width: geo.pw, height: geo.ph } : undefined} />;
+    const at = leaf.kind === 'flow' ? locate(leaf.n) : null;
     return (
       <div className={`${styles.page} ${side === 'l' ? styles.left : styles.right} ${leaf.kind === 'end' ? styles.endpaper : ''}`} style={{ width: geo.pw, height: geo.ph }}>
         {leaf.kind === 'end' && <Rosette className={styles.endRosette} />}
-        {leaf.kind === 'flow' && (
+        {leaf.kind === 'flow' && at && (
           <>
             {leaf.n > 0 && (
               <div className={styles.running} style={{ left: geo.mx, width: geo.tw, top: geo.mt * 0.46 }}>
@@ -368,8 +495,8 @@ export function BookReader({ series, title, before, photo, after, signoff, close
               </div>
             )}
             <div className={styles.clip} style={{ left: geo.mx, top: geo.mt, width: geo.tw, height: geo.th }}>
-              <div className={styles.flow} style={{ ...flowStyle, transform: `translateX(${-leaf.n * (geo.tw + GAP)}px)` }}>
-                {flow}
+              <div className={styles.flow} style={{ ...flowStyle, transform: `translateX(${-at.n * (geo.tw + GAP)}px)` }}>
+                {flows[at.s]}
               </div>
             </div>
             <div className={styles.folio} style={{ left: geo.mx, width: geo.tw }}>
@@ -416,7 +543,12 @@ export function BookReader({ series, title, before, photo, after, signoff, close
       style={vars}
       onCancel={(e) => {
         e.preventDefault();
-        close();
+        if (popup) setPopup(null);
+        else close();
+      }}
+      onClose={() => {
+        // 뒤로 가기 동작 등으로 브라우저가 닫았을 때도 목록으로 돌아간다
+        if (dialog.current && !dialog.current.open) router.push(closeHref, { scroll: false });
       }}
       onClick={(e) => {
         if (stage === 'closed' && e.target === e.currentTarget) close();
@@ -425,23 +557,36 @@ export function BookReader({ series, title, before, photo, after, signoff, close
       {/* 화면 낭독기는 쪽 나눔 없이 전체 글을 읽는다 */}
       <article className={styles.srOnly}>
         <h1>{title}</h1>
-        {before.map((t) => (
-          <p key={t}>{t}</p>
+        {subtitle && <p>{subtitle}</p>}
+        {sections.flat().map((b, i) =>
+          b.t === 'h' ? (
+            <h2 key={i}>{b.text}</h2>
+          ) : (
+            <p key={i}>{b.t === 'p' ? b.text : [`${b.alt}.`, b.caption, b.credit].filter(Boolean).join(' ')}</p>
+          ),
+        )}
+        {signoff && <p>{signoff}</p>}
+        {notes.length > 0 && <h2>인물 주석</h2>}
+        {notes.map((t, i) => (
+          <p key={i}>
+            [{i + 1}] {t}
+          </p>
         ))}
-        <p>
-          {photo.alt}. {photo.caption}
-        </p>
-        {after.map((t) => (
-          <p key={t}>{t}</p>
+        {credits.length > 0 && <h2>그림 출처</h2>}
+        {credits.map((c) => (
+          <p key={c.name}>{[`${c.name}: ${c.credit}`, ...c.urls].join(' ')}</p>
         ))}
-        <p>{signoff}</p>
       </article>
 
       {geo && (
         <>
           <div className={styles.measure} aria-hidden>
-            <div ref={measurer} className={styles.flow} style={flowStyle}>
-              {flow}
+            <div ref={measurer}>
+              {flows.map((f, i) => (
+                <div key={i} className={styles.flow} style={flowStyle}>
+                  {f}
+                </div>
+              ))}
             </div>
           </div>
 
@@ -523,6 +668,18 @@ export function BookReader({ series, title, before, photo, after, signoff, close
                 ›
               </button>
             </>
+          )}
+          {popup && (
+            <div className={'fig' in popup ? styles.zoom : styles.notePop} onClick={() => setPopup(null)}>
+              {'fig' in popup ? (
+                <img src={popup.fig.src} alt={popup.fig.alt} style={{ width: `max(${popup.fig.w >= 1400 ? 640 : 0}px, min(96vw, ${popup.fig.w}px, ${Math.round((geo.vh * 0.94 * popup.fig.w) / popup.fig.h)}px))` }} />
+              ) : (
+                <p role="note">{notes[popup.note - 1]}</p>
+              )}
+              <button type="button" className={styles.popClose} autoFocus>
+                닫기
+              </button>
+            </div>
           )}
         </>
       )}
