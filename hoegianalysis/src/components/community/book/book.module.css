@@ -1,0 +1,448 @@
+/* 회기랩의 굵은 선·스티커 스타일과 일부러 다르게, 실제 책의 종이와 천을 흉내 낸 읽기 화면 */
+.dialog {
+  --ink: #2b241c;
+  --ink-soft: #7a6b56;
+  --foil: #cdb987;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-book), 'Apple SD Gothic Neo', serif;
+}
+.dialog::backdrop {
+  background: rgb(18 16 13 / 0.84);
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  perspective: 2600px;
+  perspective-origin: 50% 40%;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+  will-change: transform;
+}
+
+/* 표지 천이 책장 바깥으로 조금 보인다 */
+.board {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--half);
+  background: url('/hoegilab/book/cloth.jpg') 0 0 / 256px;
+}
+.boardL {
+  left: 0;
+}
+.boardR {
+  right: 0;
+}
+.dialog:not([data-stage='open']) .boardR {
+  border-radius: 4px 14px 14px 4px;
+  box-shadow: 0 40px 70px rgb(0 0 0 / 0.55), 0 8px 16px rgb(0 0 0 / 0.4);
+}
+.slotL,
+.slotR {
+  position: absolute;
+  top: 14px;
+}
+.slotL {
+  right: 0;
+}
+.slotR {
+  left: 0;
+}
+.one .slotR,
+.one .leaf {
+  top: 7px;
+}
+/* 아직 안 읽은 쪽, 읽은 쪽의 종이 더미 */
+.stackL,
+.stackR {
+  position: absolute;
+  top: 16px;
+  bottom: 12px;
+  background: repeating-linear-gradient(90deg, #efe5cd 0 1px, #b9a988 1px 2px);
+}
+.stackL {
+  right: calc(100% - 14px);
+}
+.stackR {
+  left: calc(100% - 14px);
+}
+.one .stackR {
+  top: 9px;
+  bottom: 5px;
+  left: calc(100% - 7px);
+}
+
+.page {
+  position: relative;
+  overflow: hidden;
+  background: #f4ecda url('/hoegilab/book/paper.jpg') 0 0 / 384px;
+}
+.page::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+/* 책등 쪽으로 말려 들어가는 그늘과, 살짝 솟은 자리의 빛 */
+.right::after {
+  background: linear-gradient(90deg, rgb(58 40 20 / 0.5) 0, rgb(58 40 20 / 0.24) 2%, rgb(58 40 20 / 0.09) 6%, rgb(255 252 240 / 0.05) 11%, rgb(255 252 240 / 0.2) 18%, rgb(255 252 240 / 0.05) 27%, transparent 38%, transparent 90%, rgb(58 40 20 / 0.07) 100%);
+}
+.left::after {
+  background: linear-gradient(270deg, rgb(58 40 20 / 0.5) 0, rgb(58 40 20 / 0.24) 2%, rgb(58 40 20 / 0.09) 6%, rgb(255 252 240 / 0.05) 11%, rgb(255 252 240 / 0.2) 18%, rgb(255 252 240 / 0.05) 27%, transparent 38%, transparent 90%, rgb(58 40 20 / 0.07) 100%);
+}
+.one .right::after {
+  background: linear-gradient(90deg, rgb(58 40 20 / 0.34) 0, rgb(58 40 20 / 0.1) 3%, transparent 10%, transparent 94%, rgb(58 40 20 / 0.08) 100%);
+}
+.endpaper {
+  background: #9fb3a0 url('/hoegilab/book/paper.jpg') 0 0 / 384px;
+  background-blend-mode: multiply;
+}
+
+.endRosette {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--u) * 74);
+  height: auto;
+  transform: translate(-50%, -50%);
+  color: rgb(31 62 54 / 0.42);
+}
+
+.clip {
+  position: absolute;
+  overflow: hidden;
+}
+.measure {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+.flow {
+  column-fill: auto;
+  font-size: var(--fs);
+  line-height: var(--lh);
+  text-align: justify;
+  /* 인쇄된 단행본처럼 글자 단위로 줄을 바꾸고 양끝을 맞춘다 */
+  word-break: normal;
+  overflow-wrap: break-word;
+  line-break: strict;
+  widows: 2;
+  orphans: 2;
+}
+.flow p {
+  margin: 0;
+  text-indent: 1em;
+}
+.opener {
+  height: calc(var(--lh) * 5);
+  break-inside: avoid;
+  text-align: left;
+}
+.flow .opener p {
+  text-indent: 0;
+  font-size: calc(var(--fs) * 0.8);
+  line-height: var(--lh);
+  color: var(--ink-soft);
+}
+.opener h2 {
+  font-size: calc(var(--fs) * 2.3);
+  line-height: calc(var(--lh) * 2);
+  font-weight: 700;
+}
+.flow figure {
+  break-inside: avoid;
+  margin: 0;
+  padding: calc(var(--lh) * 0.5) 0;
+  text-align: center;
+}
+.flow figure img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: calc(var(--th) - var(--lh) * 5);
+  aspect-ratio: 4 / 5;
+  margin: 0 auto;
+  /* 인화지를 종이에 붙인 듯한 흰 테두리 */
+  border: 7px solid #fbf8f0;
+  box-shadow: 0 1px 2px rgb(58 40 20 / 0.45), 0 5px 12px rgb(58 40 20 / 0.22);
+}
+.flow figcaption {
+  margin: calc(var(--lh) * 0.5) auto 0;
+  max-width: 26em;
+  font-size: calc(var(--fs) * 0.78);
+  line-height: 1.6;
+  color: var(--ink-soft);
+  word-break: keep-all;
+  text-wrap: balance;
+}
+.keep {
+  break-inside: avoid;
+}
+.flow .signoff {
+  margin-top: var(--lh);
+  text-align: right;
+  text-indent: 0;
+  text-wrap: balance;
+  font-size: calc(var(--fs) * 0.86);
+  color: var(--ink-soft);
+  word-break: keep-all;
+}
+.running,
+.folio {
+  position: absolute;
+  font-size: calc(var(--fs) * 0.7);
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+.folio {
+  bottom: 26px;
+  font-variant-numeric: lining-nums;
+}
+.right .running,
+.right .folio {
+  text-align: right;
+}
+.one .running,
+.one .folio {
+  text-align: center;
+}
+
+/* 넘어가는 종이: 세로 조각을 이어 붙여 휘게 한다 */
+.leaf {
+  position: absolute;
+  top: 14px;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+.strip {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  transform-origin: 0 50%;
+  transform-style: preserve-3d;
+}
+.face {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.back {
+  transform: rotateY(180deg);
+}
+.shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(58 40 20 / var(--s0, 0)), rgb(58 40 20 / var(--s1, 0)));
+}
+.castL,
+.castR {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.castR {
+  background: linear-gradient(90deg, rgb(40 26 10 / 0.5), rgb(40 26 10 / 0.12) 55%, transparent);
+}
+.castL {
+  background: linear-gradient(270deg, rgb(40 26 10 / 0.5), rgb(40 26 10 / 0.12) 55%, transparent);
+}
+
+/* 뒷면은 좌우가 뒤집혀 있다 */
+.back .shade {
+  transform: scaleX(-1);
+}
+
+/* 표지 */
+.cover {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--half);
+  transform-origin: 0 50%;
+  transform-style: preserve-3d;
+}
+.coverFront,
+.coverBack {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background: url('/hoegilab/book/cloth.jpg') 0 0 / 512px;
+}
+.coverFront {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--foil);
+  border-radius: 4px 14px 14px 4px;
+}
+.coverArt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: scaleY(var(--unsquash, 1));
+}
+/* 표지와 책등 사이의 눌린 홈 */
+.coverFront::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.28) 0, transparent 2.5%, transparent 4%, rgb(0 0 0 / 0.42) 5.2%, rgb(255 255 255 / 0.12) 6.6%, transparent 8.5%);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.05), inset -3px -3px 6px rgb(0 0 0 / 0.3);
+}
+.coverBack {
+  transform: rotateY(180deg);
+}
+.coverBack > div {
+  position: absolute;
+  top: 14px;
+  right: 0;
+}
+.rosette {
+  width: calc(var(--u) * 44);
+  height: auto;
+}
+.coverTitle {
+  margin-top: calc(var(--u) * 7);
+  font-size: calc(var(--u) * 9);
+  line-height: 1.35;
+  font-weight: 700;
+  text-align: center;
+  text-shadow: 0 -1px 0 rgb(0 0 0 / 0.5);
+}
+.coverSub {
+  margin-top: calc(var(--u) * 4);
+  font-size: calc(var(--u) * 5);
+}
+
+/* 가로로 눕힌 휴대폰: 제목 자리와 아래 여백을 줄여 본문을 확보한다 */
+@media (max-height: 499px) {
+  .opener {
+    height: calc(var(--lh) * 3);
+  }
+  .folio {
+    bottom: 12px;
+  }
+  .flow figure img {
+    max-height: calc(var(--th) - var(--lh) * 3.5);
+  }
+}
+
+/* 조작 */
+.openHit {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 16px;
+  color: #f4ecda;
+}
+.dismiss {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 12px);
+  right: 16px;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 16px;
+  color: #f4ecda;
+}
+/* 가름끈을 당기면 책이 덮인다 */
+.ribbon {
+  position: absolute;
+  top: 0;
+  right: max(5vw, 18px);
+  width: 44px;
+  height: calc(env(safe-area-inset-top) + 58px);
+  padding-bottom: 12px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: linear-gradient(90deg, #6f1f24, #8e2c31 30%, #83272c 70%, #64191e);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 9px), 0 100%);
+  color: #f7e9d8;
+  font-size: 13px;
+  transition: height 0.2s ease-out;
+}
+.nav {
+  position: absolute;
+  bottom: 6px;
+  width: 48px;
+  height: 48px;
+  font-size: 26px;
+  line-height: 1;
+  color: var(--ink-soft);
+}
+.nav:disabled {
+  opacity: 0.25;
+}
+.prev {
+  left: 14px;
+}
+.next {
+  right: 14px;
+}
+.dialog button:focus-visible {
+  outline: 2px solid var(--foil);
+  outline-offset: 3px;
+}
+.dialog .ribbon:focus-visible {
+  outline-offset: -4px;
+}
+.dialog .nav:focus-visible {
+  outline-color: var(--ink);
+  outline-offset: -6px;
+}
+@media (hover: hover) {
+  .ribbon:hover {
+    height: calc(env(safe-area-inset-top) + 68px);
+  }
+  .nav:not(:disabled):hover {
+    color: var(--ink);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ribbon {
+    transition: none;
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
