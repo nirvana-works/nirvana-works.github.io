@@ -1,14 +1,14 @@
 import Link from 'next/link';
 import { FaceHeader } from '@/components/community/FaceHeader';
 import { PORTAL_PAGES } from '@/components/community/sections';
-import { COURSES } from '@/lib/courses/winter2026';
+import { TERMS } from '@/lib/courses/terms';
 import { BAF504_SCENES } from '@/lib/lectures/baf504';
 
 export const metadata = { title: '학사포탈' };
 
 // 학사포탈: 출석 성적표, 개설과목 같은 학사 정보 페이지로 들어가는 문
 export default function PortalPage() {
-  const counts: Record<string, string> = { '/courses': `${COURSES.length}개 과목`, '/lectures/baf504': `${BAF504_SCENES.length}장면` };
+  const counts: Record<string, string> = { '/courses': `${TERMS.length}개 학기`, '/lectures/baf504': `${BAF504_SCENES.length}장면` };
 
   return (
     <div className="flex flex-col gap-6">

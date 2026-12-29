@@ -1,21 +1,25 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { COURSES } from '@/lib/courses/winter2026';
+import type { Course } from '@/lib/courses/types';
 import { HOEGI_TRIP_KEY, courseKey } from '@/lib/courses/courseKey';
 import type { CoursePlan } from '@/lib/coursePlanTypes';
 
 const AMBER = '#FFC83D';
 const glow = { textShadow: '0 0 8px rgba(255,200,61,0.5)' } as const;
-// 전광판에 올릴 수 있는 과목: 개설과목과 회기분석 해외현장연수
+// 전광판에 올릴 수 있는 과목: 그 학기 개설과목과 (겨울학기는) 회기분석 해외현장연수
 interface Info {
   label: string;
   meta: string;
 }
-const info = new Map<string, Info>([
-  ...COURSES.map((c): [string, Info] => [courseKey(c), { label: c.sub ? `${c.name} · ${c.sub}` : c.name, meta: `${c.professor} 교수 · ${c.days.length ? c.days.join('·') : '일정 별도'}` }]),
-  [HOEGI_TRIP_KEY, { label: '회기분석 해외현장연수', meta: '회기분석 교수 · 목·금·토·일' }],
-]);
+const infoOf = (courses: readonly Course[], trip: boolean) =>
+  new Map<string, Info>([
+    ...courses.map((c): [string, Info] => [
+      courseKey(c),
+      { label: `${c.sub ? `${c.name} · ${c.sub}` : c.name}${c.section ? ` (${c.section}반)` : ''}`, meta: `${c.professor} 교수 · ${c.days.length ? c.days.join('·') : '일정 별도'}` },
+    ]),
+    ...(trip ? [[HOEGI_TRIP_KEY, { label: '회기분석 해외현장연수', meta: '회기분석 교수 · 목·금·토·일' }] as [string, Info]] : []),
+  ]);
 
 type Tab = 'course' | 'people';
 
@@ -31,7 +35,8 @@ function Tag({ on, children, onClick }: { on?: boolean; children: React.ReactNod
 }
 
 // 수강 예정 전광판: 과목별로 누가 듣는지, 사람별로 누가 나와 같은 수업을 듣는지
-export function FriendsBoard({ plans, me, onMe }: { plans: CoursePlan[]; me: string; onMe: (name: string) => void }) {
+export function FriendsBoard({ courses, trip, plans, me, onMe }: { courses: readonly Course[]; trip: boolean; plans: CoursePlan[]; me: string; onMe: (name: string) => void }) {
+  const info = useMemo(() => infoOf(courses, trip), [courses, trip]);
   const [tab, setTab] = useState<Tab>('course');
   const [q, setQ] = useState('');
 
@@ -49,7 +54,7 @@ export function FriendsBoard({ plans, me, onMe }: { plans: CoursePlan[]; me: str
       people.set(id, person);
     }
     return { byCourse, people };
-  }, [plans]);
+  }, [plans, info]);
 
   const meId = me.trim().toLowerCase();
   const mine = people.get(meId);

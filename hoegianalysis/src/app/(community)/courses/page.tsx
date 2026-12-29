@@ -1,36 +1,35 @@
-import { Nanum_Pen_Script } from 'next/font/google';
 import Link from 'next/link';
-import { isAdmin } from '@/lib/adminAuth';
-import { CourseBoard } from '@/components/community/courses/CourseBoard';
-import { COURSES, WINTER_2026_UPDATED } from '@/lib/courses/winter2026';
+import { SubHeader } from '@/components/community/SubHeader';
+import { TERMS } from '@/lib/courses/terms';
 
-// 해외현장연수 깃발에 쓰는 손글씨
-const pen = Nanum_Pen_Script({
-  weight: '400',
-  subsets: ['latin'],
-  variable: '--font-pen',
-  adjustFontFallback: false, // 이 글꼴은 Next에 대체 글꼴 보정값이 없다
-});
+export const metadata = { title: '개설과목 정보' };
 
-export const metadata = { title: '2026 겨울학기 개설과목' };
-
+// 개설과목 정보: 학기를 고르는 문
 export default function CoursesPage() {
   return (
-    <div className={`${pen.variable} flex flex-col gap-6`}>
-      <header className="relative">
-        <Link href="/portal" className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold">
-          <span aria-hidden>‹</span> 학사포탈
-        </Link>
-        <p className="font-latin text-[12px] font-semibold tracking-[0.2em] text-seal">WINTER 2026 · COURSES</p>
-        <h1 className="mt-1 pr-24 text-[30px] font-black leading-tight sm:text-[32px]">겨울학기 개설과목</h1>
-        <p className="mt-1 pr-24 text-[14px] leading-snug text-inkMuted">
-          2026년 겨울학기 <span className="font-latin">{COURSES.length}</span>개 과목 · <span className="font-latin">{WINTER_2026_UPDATED}</span> 기준
-        </p>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/hoegilab/course-nup-2.webp" alt="" aria-hidden draggable={false} className="pointer-events-none absolute bottom-[2px] right-0 h-[132px] w-auto select-none" />
-        <div className="mt-4 border-t-2 border-ink" />
-      </header>
-      <CourseBoard isAdmin={isAdmin()} />
+    <div className="flex flex-col gap-6">
+      <SubHeader title="개설과목 정보" blurb="학기를 골라 과목을 찾아보세요" backHref="/portal" backLabel="학사포탈" />
+      <ul className="flex flex-col gap-4">
+        {TERMS.map((t) => (
+          <li key={t.id}>
+            <Link href={t.href} className="group flex items-center gap-4 rounded-[14px] border-2 border-ink bg-white p-4 shadow-[0_4px_0_#000] transition-transform hover:bg-[#FFF6D6] active:translate-y-[2px] active:shadow-[0_2px_0_#000]">
+              <div className="min-w-0 flex-1">
+                <p className="font-latin text-[12px] font-semibold tracking-[0.15em] text-inkMuted">{t.en.toUpperCase()}</p>
+                <h2 className="mt-1 text-[21px] font-black leading-tight">{t.name}</h2>
+                <p className="mt-1 text-[13px] text-inkMuted">
+                  <span className="font-latin">{t.updated}</span> 기준
+                </p>
+              </div>
+              <div className="flex shrink-0 flex-col items-end gap-2">
+                <p className="rounded-full border-2 border-ink bg-cube px-2.5 py-0.5 text-[12px] font-black text-white">{t.courses.length}개 과목</p>
+                <span aria-hidden className="text-[26px] font-black leading-none transition-transform group-hover:translate-x-1">
+                  ›
+                </span>
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
