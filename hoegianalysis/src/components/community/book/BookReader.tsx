@@ -14,6 +14,7 @@ export type Figure = {
   caption: string;
   credit?: string; // 그림 밑에 작게 붙는 출처·이용 조건
   maxWidth?: number; // 이보다 크게 보여 주지 않는다. 정하면 눌러서 크게 보기도 꺼진다
+  wide?: boolean; // 도표처럼 글씨를 읽어야 하는 그림. 쪽 여백까지 써서 크게 싣고, 세로로 길면 한 쪽을 통째로 쓴다
   reserve?: number; // 같은 쪽에 남겨 둘 줄 수 (설명, 제목 자리)
 };
 export type Block = { t: 'p'; text: string; keep?: boolean } | { t: 'h'; text: string } | Figure;
@@ -34,12 +35,33 @@ type Props = {
 type Leaf = { kind: 'flow'; n: number } | { kind: 'end' } | { kind: 'blank' };
 type Geo = { vw: number; vh: number; two: boolean; pw: number; ph: number; tw: number; th: number; mx: number; mt: number; fs: number };
 type Stage = 'closed' | 'moving' | 'open';
+// 읽던 자리: 몇 번째 절의 어디쯤(0~1). 화면 크기가 달라 쪽수가 바뀌어도 같은 곳을 찾는다
+type Spot = { s: number; f: number };
+// 넘어가는 중인 장: 앞 펼침면 a와 뒤 펼침면 b 사이. 차례에서 건너뛰면 b가 a+1보다 클 수 있다
+type Turn = { a: number; b: number };
 
-const GAP = 80;
+const GAP = 640; // 단 사이. 여백까지 넓힌 그림이 옆 쪽에 비치지 않게 넉넉히 띄운다
 const NOTE = /(\[\d+\])/;
 const useIsoLayout = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const spotKey = () => `hl-book:${window.location.pathname}`;
+function loadSpot(): Spot | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(spotKey()) ?? 'null');
+    return v && Number.isInteger(v.s) && v.s >= 0 && v.f >= 0 && v.f < 1 ? { s: v.s, f: v.f } : null;
+  } catch {
+    return null;
+  }
+}
+function saveSpot(spot: Spot | null) {
+  try {
+    if (spot) localStorage.setItem(spotKey(), JSON.stringify(spot));
+    else localStorage.removeItem(spotKey());
+  } catch {
+    // 저장이 막힌 브라우저에서는 기억하지 않는다
+  }
+}
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function measure(vw: number, vh: number): Geo {
@@ -108,14 +130,17 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
 
   const [geo, setGeo] = useState<Geo | null>(null);
   const [counts, setCounts] = useState<number[]>([1]); // 절마다의 쪽수
-  const [popup, setPopup] = useState<{ note: number } | { fig: Figure } | null>(null);
+  const [plates, setPlates] = useState(''); // 도표가 통째로 차지한 쪽들. '절:쪽:그림 주소'를 이어 붙인 것
+  const [popup, setPopup] = useState<{ note: number } | { fig: Figure } | { toc: true } | null>(null);
+  const [resume, setResume] = useState(false); // 읽던 자리가 있어 거기서 펼친다
   const popupRef = useRef(popup);
   popupRef.current = popup;
   const count = counts.reduce((a, b) => a + b, 0);
   const [view, setView] = useState(0);
-  const [turn, setTurn] = useState<number | null>(null); // 넘어가는 중인 장: view i와 i+1 사이
+  const [turn, setTurn] = useState<Turn | null>(null);
   const [stage, setStage] = useState<Stage>('closed');
-  const turnRef = useRef<number | null>(null);
+  const turnRef = useRef<Turn | null>(null);
+  const spot = useRef<Spot>({ s: 0, f: 0 });
   const viewRef = useRef(0);
   const stageRef = useRef<Stage>('closed');
   viewRef.current = view;
@@ -137,6 +162,11 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
     const d = dialog.current;
     if (!d) return;
     if (!d.open) d.showModal();
+    const saved = loadSpot();
+    if (saved) {
+      spot.current = saved;
+      setResume(true);
+    }
     const root = document.documentElement;
     const prev = root.style.overflow;
     root.style.overflow = 'hidden';
@@ -160,6 +190,11 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
       if (!m) return;
       const next = Array.from(m.children, (c) => Math.max(1, Math.round((c.scrollWidth + GAP) / (geo.tw + GAP))));
       setCounts((prev) => (prev.length === next.length && prev.every((n, i) => n === next[i]) ? prev : next));
+      setPlates(
+        Array.from(m.children, (c, s) => Array.from(c.querySelectorAll<HTMLElement>('[data-plate]'), (f) => `${s}:${Math.round((f.getBoundingClientRect().left - c.getBoundingClientRect().left) / (geo.tw + GAP))}:${f.dataset.plate}`))
+          .flat()
+          .join(' '),
+      );
     };
     run();
     let live = true;
@@ -171,14 +206,37 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
     };
   }, [geo]);
 
-  // 화면을 돌리면 읽던 쪽 근처로
-  const wasTwo = useRef<boolean | null>(null);
-  useEffect(() => {
-    if (!geo) return;
-    if (wasTwo.current !== null && wasTwo.current !== geo.two) setView((v) => (geo.two ? Math.floor((v + 1) / 2) : Math.max(0, v * 2 - 1)));
-    wasTwo.current = geo.two;
-  }, [geo]);
-  useEffect(() => setView((v) => Math.min(v, last)), [last]);
+  // 절 s의 f 지점이 들어 있는 펼침면
+  const two = geo?.two;
+  const viewAt = useCallback(
+    ({ s, f }: Spot) => {
+      if (s >= counts.length) return 0;
+      const n = counts.slice(0, s).reduce((a, b) => a + b, 0) + Math.min(counts[s] - 1, Math.floor(f * counts[s] + 1e-6));
+      return two ? Math.floor((n + 1) / 2) : n;
+    },
+    [counts, two],
+  );
+
+  // 화면을 돌리거나 글꼴이 늦게 떠서 쪽수가 바뀌면 읽던 자리를 다시 찾는다
+  useIsoLayout(() => {
+    cancelAnimationFrame(raf.current);
+    turnRef.current = null;
+    setTurn(null);
+    setView(viewAt(spot.current));
+    if (stageRef.current === 'moving') setStage('open');
+  }, [viewAt]);
+
+  const remember = useCallback(
+    (v: number, at?: Spot) => {
+      let n = two ? Math.max(0, v * 2 - 1) : v;
+      let s = 0;
+      while (s < counts.length - 1 && n >= counts[s]) n -= counts[s++];
+      spot.current = at ?? { s, f: n / counts[s] };
+      // 첫 쪽이거나 끝까지 읽었으면 다음에는 처음부터
+      saveSpot(v === 0 || v >= last ? null : spot.current);
+    },
+    [counts, last, two],
+  );
 
   // 넘기는 정도(0~1)를 종이 조각들의 각도로. 바깥쪽 조각이 먼저 들려 종이가 휜다
   const paint = useCallback((value: number) => {
@@ -216,37 +274,51 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
     raf.current = requestAnimationFrame(tick);
   }, []);
 
-  const begin = useCallback((i: number, at: number) => {
+  const begin = useCallback((t: Turn, at: number) => {
     p.current = at;
-    turnRef.current = i;
-    setTurn(i);
+    turnRef.current = t;
+    setTurn(t);
   }, []);
 
-  const settle = useCallback((i: number, to: number) => {
-    cancelAnimationFrame(raf.current);
-    turnRef.current = null;
-    viewRef.current = i + to;
-    setTurn(null);
-    setView(i + to);
-  }, []);
+  // 넘기던 장을 to(0이면 앞, 1이면 뒤) 쪽으로 내려놓는다
+  const settle = useCallback(
+    (to: number, at?: Spot) => {
+      const t = turnRef.current;
+      if (!t) return;
+      cancelAnimationFrame(raf.current);
+      const v = to ? t.b : t.a;
+      turnRef.current = null;
+      viewRef.current = v;
+      setTurn(null);
+      setView(v);
+      remember(v, at);
+    },
+    [remember],
+  );
 
   useIsoLayout(() => {
     paint(turn === null ? 0 : p.current);
   }, [turn, geo, paint]);
 
   const target = useRef(0);
+  const flipTo = useCallback(
+    (v: number, at?: Spot) => {
+      const now = viewRef.current;
+      if (v === now || v < 0 || v > last) return;
+      const from = v > now ? 0 : 1;
+      target.current = 1 - from;
+      begin({ a: Math.min(now, v), b: Math.max(now, v) }, from);
+      animate(from, 1 - from, 850, paint, () => settle(1 - from, at));
+    },
+    [animate, begin, last, paint, settle],
+  );
   const go = useCallback(
     (dir: 1 | -1) => {
       if (stageRef.current !== 'open') return;
-      if (turnRef.current !== null) settle(turnRef.current, target.current); // 빠르게 연달아 넘기기
-      const i = dir > 0 ? viewRef.current : viewRef.current - 1;
-      if (i < 0 || i >= last) return;
-      const from = dir > 0 ? 0 : 1;
-      target.current = 1 - from;
-      begin(i, from);
-      animate(from, 1 - from, 850, paint, () => settle(i, 1 - from));
+      settle(target.current); // 빠르게 연달아 넘기기
+      flipTo(viewRef.current + dir);
     },
-    [animate, begin, last, paint, settle],
+    [flipTo, settle],
   );
 
   // 표지 여닫기: 작은 책이 커지면서 펼쳐진다
@@ -284,7 +356,7 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
     const leave = () => router.push(closeHref, { scroll: false });
     if (stageRef.current === 'closed') return leave();
     if (stageRef.current === 'moving') return;
-    if (turnRef.current !== null) settle(turnRef.current, target.current);
+    settle(target.current);
     stageRef.current = 'moving';
     setStage('moving');
     animate(1, 0, 800, pose, leave);
@@ -316,7 +388,7 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
   // 손가락을 따라 넘기기. 거의 안 움직였으면 누른 쪽으로 한 장
   const down = (e: React.PointerEvent) => {
     if (stage !== 'open' || e.button !== 0 || (e.target as HTMLElement).closest('button')) return;
-    if (turnRef.current !== null) settle(turnRef.current, target.current);
+    settle(target.current);
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { x: e.clientX, y: e.clientY, lastX: e.clientX, lastT: e.timeStamp, v: 0, dir: 0, hit: (e.target as HTMLElement).closest<HTMLElement>('[data-note],[data-zoom]') };
   };
@@ -330,7 +402,7 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
       const i = dir > 0 ? viewRef.current : viewRef.current - 1;
       if (i < 0 || i >= last) return;
       d.dir = dir;
-      begin(i, dir > 0 ? 0 : 1);
+      begin({ a: i, b: i + 1 }, dir > 0 ? 0 : 1);
     }
     const dt = e.timeStamp - d.lastT;
     if (dt > 0) d.v = (e.clientX - d.lastX) / dt;
@@ -353,14 +425,13 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
       go(e.clientX > geo.vw * (geo.two ? 0.5 : 0.35) ? 1 : -1);
       return;
     }
-    const i = turnRef.current;
-    if (i === null) return;
+    if (!turnRef.current) return;
     const done = d.dir > 0 ? p.current : 1 - p.current;
     const flick = -d.v * d.dir;
     const finish = e.type === 'pointerup' && flick > -0.2 && (done > 0.3 || flick > 0.35);
     const to = (d.dir > 0) === finish ? 1 : 0;
     target.current = to;
-    animate(p.current, to, 220 + 480 * Math.abs(to - p.current), paint, () => settle(i, to));
+    animate(p.current, to, 220 + 480 * Math.abs(to - p.current), paint, () => settle(to));
   };
 
   // 주석 표시를 작은 번호로. 누르면 주석이 뜬다
@@ -379,10 +450,32 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
         });
 
   // 그림이 늦게 떠도 쪽수가 바뀌지 않게 크기를 미리 정한다
-  const figure = (b: Figure) => {
+  const figure = (b: Figure, onPage = false) => {
     if (!geo) return null;
     const line = Math.round(geo.fs * 1.85);
-    const reserve = b.reserve ?? (geo.vh < 500 ? 4 : b.credit ? 6 : 5);
+    if (b.wide) {
+      const m = geo.two ? 14 : 8;
+      const note = Math.round(geo.fs * 3.6); // 설명 두 줄 자리
+      const w = Math.floor(Math.min(geo.pw - m * 2, ((geo.ph - m * 2 - note) * b.w) / b.h));
+      const h = Math.round((w * b.h) / b.w);
+      const full = h > geo.th - line * 4;
+      const body = (
+        <>
+          <img src={b.src} alt="" draggable={false} data-zoom={b.src} style={{ width: w, height: h, marginLeft: full ? 'auto' : Math.round((geo.tw - w) / 2) }} />
+          <figcaption>{b.caption}</figcaption>
+        </>
+      );
+      if (onPage) return <figure className={styles.plate}>{body}</figure>;
+      // 본문에는 한 쪽만큼 자리만 비우고, 도표는 page에서 그 쪽 위에 바로 올린다
+      return full ? (
+        <figure key={b.src} data-plate={b.src} style={{ height: geo.th, padding: 0 }} />
+      ) : (
+        <figure key={b.src} className={styles.wide}>
+          {body}
+        </figure>
+      );
+    }
+    const reserve = b.reserve ?? (geo.vh < 500 ? (b.credit ? 4.6 : 4) : b.credit ? 6 : 5);
     const maxH = Math.max(line * 3, geo.th - line * reserve);
     const w = Math.floor(Math.min(geo.tw, b.maxWidth ?? Infinity, (maxH * b.w) / b.h));
     return (
@@ -472,6 +565,27 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
       </Fragment>,
     );
 
+  // 차례. 제목이 있는 절만 올리고, 한 절뿐인 글에는 만들지 않는다
+  const toc = [
+    { s: 0, label: heading ?? title },
+    ...sections.flatMap((blocks, s) => {
+      const h = blocks.find((b) => b.t === 'h');
+      return s > 0 && h?.t === 'h' ? [{ s, label: h.text }] : [];
+    }),
+    ...(notes.length ? [{ s: sections.length, label: '인물 주석' }] : []),
+    ...(credits.length ? [{ s: sections.length + (notes.length ? 1 : 0), label: '그림 출처' }] : []),
+  ].map((t) => ({ ...t, page: counts.slice(0, t.s).reduce((a, b) => a + b, 0) + 1 }));
+  const hasToc = toc.length > 1;
+  // 펼친 면에서 마지막으로 시작한 절을 지금 읽는 곳으로 본다
+  const lastPage = two ? view * 2 + 1 : view + 1;
+  const here = toc.reduce((at, t, i) => (t.page <= lastPage ? i : at), 0);
+  const jump = (s: number) => {
+    setPopup(null);
+    settle(target.current);
+    const at = { s, f: 0 };
+    flipTo(viewAt(at), at);
+  };
+
   // 전체에서 n번째 쪽이 몇 번째 절의 몇 번째 쪽인지
   const locate = (n: number) => {
     let s = 0;
@@ -484,24 +598,30 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
   const page = (leaf: Leaf | null, side: 'l' | 'r') => {
     if (!geo || !leaf) return <div className={`${styles.page} ${styles.blankBack}`} style={geo ? { width: geo.pw, height: geo.ph } : undefined} />;
     const at = leaf.kind === 'flow' ? locate(leaf.n) : null;
+    const plateAt = at && `${at.s}:${at.n}:`;
+    const plateSrc = plateAt && plates.split(' ').find((v) => v.startsWith(plateAt))?.slice(plateAt.length);
+    const plate = plateSrc && sections.flat().find((b): b is Figure => b.t === 'fig' && b.src === plateSrc);
     return (
       <div className={`${styles.page} ${side === 'l' ? styles.left : styles.right} ${leaf.kind === 'end' ? styles.endpaper : ''}`} style={{ width: geo.pw, height: geo.ph }}>
         {leaf.kind === 'end' && <Rosette className={styles.endRosette} />}
         {leaf.kind === 'flow' && at && (
           <>
-            {leaf.n > 0 && (
+            {leaf.n > 0 && !plate && (
               <div className={styles.running} style={{ left: geo.mx, width: geo.tw, top: geo.mt * 0.46 }}>
-                {geo.two ? (side === 'l' ? series : title) : `${series} · ${title}`}
+                {geo.two ? (side === 'l' ? series : title) : hasToc ? title : `${series} · ${title}`}
               </div>
             )}
-            <div className={styles.clip} style={{ left: geo.mx, top: geo.mt, width: geo.tw, height: geo.th }}>
-              <div className={styles.flow} style={{ ...flowStyle, transform: `translateX(${-at.n * (geo.tw + GAP)}px)` }}>
+            <div className={styles.clip} style={{ width: geo.pw, height: geo.ph }}>
+              <div className={styles.flow} style={{ ...flowStyle, transform: `translate(${geo.mx - at.n * (geo.tw + GAP)}px, ${geo.mt}px)` }}>
                 {flows[at.s]}
               </div>
+              {plate && <div className={styles.flow}>{figure(plate, true)}</div>}
             </div>
-            <div className={styles.folio} style={{ left: geo.mx, width: geo.tw }}>
-              {leaf.n + 1}
-            </div>
+            {!plate && (
+              <div className={styles.folio} style={{ left: geo.mx, width: geo.tw }}>
+                {leaf.n + 1}
+              </div>
+            )}
           </>
         )}
       </div>
@@ -527,8 +647,8 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
     );
   };
 
-  const shownL = views[Math.min(turn ?? view, last)][0];
-  const shownR = views[Math.min(turn === null ? view : turn + 1, last)][1];
+  const shownL = views[Math.min(turn ? turn.a : view, last)][0];
+  const shownR = views[Math.min(turn ? turn.b : view, last)][1];
   const read = last ? view / last : 1;
   const vars = geo
     ? ({ '--fs': `${geo.fs}px`, '--lh': `${Math.round(geo.fs * 1.85)}px`, '--th': `${geo.th}px`, '--u': `${Math.min(geo.pw, geo.ph * 0.8) / 100}px`, '--half': `${geo.two ? geo.vw / 2 : geo.vw}px` } as React.CSSProperties)
@@ -616,9 +736,9 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
                 <div ref={castR} className={styles.castR} />
               </div>
             </div>
-            {turn !== null && turn < last && (
+            {turn && turn.b <= last && (
               <div ref={leafEl} className={styles.leaf} style={{ left: geo.two ? geo.vw / 2 : 0, width: geo.pw, height: geo.ph }} aria-hidden>
-                {strip(0, views[turn][1], views[turn + 1][0])}
+                {strip(0, views[turn.a][1], views[turn.b][0])}
               </div>
             )}
             {stage !== 'open' && (
@@ -635,9 +755,7 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
                   </div>
                 </div>
                 <div className={styles.coverBack}>
-                  <div className={`${styles.page} ${styles.left} ${styles.endpaper}`} style={{ width: geo.pw, height: geo.ph }}>
-                    <Rosette className={styles.endRosette} />
-                  </div>
+                  <div>{page(shownL ?? { kind: 'end' }, 'l')}</div>
                 </div>
               </div>
             )}
@@ -646,11 +764,25 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
           {stage === 'closed' && (
             <>
               <button type="button" className={styles.openHit} style={{ width: closedSize(geo).w, height: closedSize(geo).h }} onClick={open} autoFocus>
-                <span className={styles.srOnly}>{title} 책 펼치기</span>
+                <span className={styles.srOnly}>{title} {resume ? ' 읽던 쪽부터 펼치기' : ' 책 펼치기'}</span>
               </button>
-              <p className={styles.hint} style={{ top: geo.vh / 2 + closedSize(geo).h / 2 + 24 }} aria-hidden>
-                책을 누르면 펼쳐져요
-              </p>
+              <div className={styles.hint} style={{ top: geo.vh / 2 + closedSize(geo).h / 2 + 10 }}>
+                <p aria-hidden>{resume ? '책을 누르면 읽던 쪽이 펼쳐져요' : '책을 누르면 펼쳐져요'}</p>
+                {resume && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      spot.current = { s: 0, f: 0 };
+                      saveSpot(null);
+                      setResume(false);
+                      setView(0);
+                      open();
+                    }}
+                  >
+                    처음부터 읽기
+                  </button>
+                )}
+              </div>
               <button type="button" className={styles.dismiss} onClick={close}>
                 닫기
               </button>
@@ -661,6 +793,11 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
               <button type="button" className={styles.ribbon} onClick={close}>
                 덮기
               </button>
+              {hasToc && (
+                <button type="button" className={`${styles.ribbon} ${styles.tocRibbon}`} onClick={() => setPopup({ toc: true })}>
+                  차례
+                </button>
+              )}
               <button type="button" className={`${styles.nav} ${styles.prev}`} onClick={() => go(-1)} disabled={view === 0} aria-label="앞 장으로">
                 ‹
               </button>
@@ -669,7 +806,28 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
               </button>
             </>
           )}
-          {popup && (
+          {popup && 'toc' in popup && (
+            <div className={styles.tocPop} onClick={() => setPopup(null)}>
+              <nav className={styles.toc} aria-label="차례" onClick={(e) => e.stopPropagation()}>
+                <h2>차례</h2>
+                <ol>
+                  {toc.map((t, i) => (
+                    <li key={t.s}>
+                      <button type="button" onClick={() => jump(t.s)} aria-current={i === here ? 'true' : undefined} autoFocus={i === here}>
+                        <span>{t.label}</span>
+                        <i aria-hidden />
+                        <span>{t.page}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+                <button type="button" className={styles.popClose} onClick={() => setPopup(null)}>
+                  닫기
+                </button>
+              </nav>
+            </div>
+          )}
+          {popup && !('toc' in popup) && (
             <div className={'fig' in popup ? styles.zoom : styles.notePop} onClick={() => setPopup(null)}>
               {'fig' in popup ? (
                 <img src={popup.fig.src} alt={popup.fig.alt} style={{ width: `max(${popup.fig.w >= 1400 ? 640 : 0}px, min(96vw, ${popup.fig.w}px, ${Math.round((geo.vh * 0.94 * popup.fig.w) / popup.fig.h)}px))` }} />
