@@ -1,5 +1,5 @@
 import { FaceHeader } from '@/components/community/FaceHeader';
-import { Mansion } from '@/components/community/minihome/Mansion';
+import { MinihomeBoard } from '@/components/community/minihome/MinihomeBoard';
 import { getMember } from '@/lib/members';
 import { listRequests } from '@/lib/minihomeSocial';
 import { listHomes } from '@/lib/minihomes';
@@ -14,7 +14,7 @@ export default async function MinihomePage() {
   return (
     <div className="flex flex-col gap-6">
       <FaceHeader href="/minihome" />
-      <Mansion initialHomes={homes} nickname={member?.nickname ?? null} requests={requests} />
+      <MinihomeBoard initialHomes={homes} nickname={member?.nickname ?? null} requests={requests} />
     </div>
   );
 }

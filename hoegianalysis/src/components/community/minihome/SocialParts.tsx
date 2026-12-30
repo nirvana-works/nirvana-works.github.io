@@ -225,7 +225,7 @@ export function Titles({ owner, mine, theirs, accent }: { owner: string; mine: s
   );
 }
 
-// 받은 일촌 신청 한 건 (맨션 위쪽)
+// 받은 일촌 신청 한 건 (내 미니홈피 위쪽)
 export function RequestCard({ id, nickname, mine, theirs, onDone }: { id: string; nickname: string; mine: string; theirs: string; onDone: () => void }) {
   const { busy, error, run } = useAction();
   const answer = async (method: 'POST' | 'DELETE') => {

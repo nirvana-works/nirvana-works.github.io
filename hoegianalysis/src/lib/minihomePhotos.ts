@@ -69,9 +69,9 @@ export async function addPhoto(member: Member, form: FormData | null): Promise<D
     sql: `SELECT (SELECT COUNT(*) FROM minihomes WHERE member_id = ?) AS homes, (SELECT COUNT(*) FROM minihome_photos WHERE member_id = ?) AS photos`,
     args: [member.id, member.id],
   });
-  if (Number(why.rows[0].homes) === 0) return fail('먼저 빈방에 입주해 주세요.', 403);
+  if (Number(why.rows[0].homes) === 0) return fail('먼저 미니홈피를 만들어 주세요.', 403);
   if (Number(why.rows[0].photos) >= PHOTO_LIMITS.perMember) return fail(`사진은 ${PHOTO_LIMITS.perMember}장까지예요. 지난 사진을 지우고 올려 주세요.`, 409);
-  return fail('회기맨션의 사진 창고가 가득 찼어요. 운영자에게 알려 주세요.', 507);
+  return fail('사진 창고가 가득 찼어요. 운영자에게 알려 주세요.', 507);
 }
 
 export async function deletePhoto(id: string, member: Member | null): Promise<Done> {

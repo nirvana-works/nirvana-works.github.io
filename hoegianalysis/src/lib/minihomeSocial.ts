@@ -32,7 +32,7 @@ export async function getViewer(): Promise<{ allowed: boolean; member: Member | 
   return { allowed: !!member || isAdmin() || process.env.NODE_ENV === 'development', member };
 }
 
-// 방 번호 → 집주인. 빈방이거나 정지된 회원이면 null
+// 집 번호 → 집주인. 없는 집이거나 정지된 회원이면 null
 async function homeIdOf(unitInput: unknown): Promise<string | null> {
   const unit = Number(unitInput);
   if (!Number.isInteger(unit)) return null;
@@ -154,7 +154,7 @@ export async function writePost(unit: unknown, member: Member, input: unknown): 
   if ([...body].length > SOCIAL_LIMITS[kind]) return fail(`${SOCIAL_LIMITS[kind]}자까지 쓸 수 있어요.`, 400);
 
   const homeId = await homeIdOf(unit);
-  if (!homeId) return fail('이사 간 집이에요.', 404);
+  if (!homeId) return fail('없어진 미니홈피예요.', 404);
   const db = getDb();
   await initCommunityDb();
   if (kind === 'comment' && homeId !== CARETAKER_ID) {

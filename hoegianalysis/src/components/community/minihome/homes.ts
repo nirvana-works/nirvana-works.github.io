@@ -70,6 +70,14 @@ export type HomeSettings = {
   skill: string;
   likes: string;
   dislikes: string;
+  birthday: string;
+  town: string;
+  job: string;
+  mbti: string;
+  blood: string;
+  craze: string;
+  party: string;
+  future: string;
   skin: SkinId;
   tune: number;
   wall: WallId;
@@ -78,11 +86,24 @@ export type HomeSettings = {
   items: Item[];
 };
 
-export const TEXT_LIMITS = { title: 24, mood: 8, thought: 40, intro: 80, hello: 30, skill: 30, likes: 30, dislikes: 30 } as const;
+export const TEXT_LIMITS = { title: 24, mood: 8, thought: 40, intro: 80, hello: 30, skill: 30, likes: 30, dislikes: 30, birthday: 12, town: 20, job: 30, mbti: 4, blood: 4, craze: 30, party: 30, future: 30 } as const;
 export type TextKey = keyof typeof TEXT_LIMITS;
 const TEXT_NAMES: Record<TextKey, string> = {
   title: '제목', mood: '오늘의 기분', thought: '오늘의 생각', intro: '소개', hello: '한마디', skill: '특기', likes: '좋아하는 것', dislikes: '싫어하는 것',
+  birthday: '생일', town: '사는 동네', job: '하는 일', mbti: 'MBTI', blood: '혈액형', craze: '요즘 빠진 것', party: '회식 때 나는', future: '10년 뒤 나는',
 };
+
+// 프로필 탭에 적는 칸. 모두 비워 둘 수 있고, 적은 것만 보인다
+export type ProfileKey = 'intro' | 'birthday' | 'town' | 'job' | 'mbti' | 'blood' | 'skill' | 'likes' | 'dislikes' | 'craze' | 'party' | 'future';
+type ProfileField = { key: ProfileKey; label: string; hint?: string; choices?: readonly string[] };
+const field = (key: ProfileKey, more: Omit<ProfileField, 'key' | 'label'> = {}): ProfileField => ({ key, label: TEXT_NAMES[key], ...more });
+const MBTI = ['E', 'I'].flatMap((a) => ['N', 'S'].flatMap((b) => ['F', 'T'].flatMap((c) => ['J', 'P'].map((d) => a + b + c + d))));
+export const PROFILE_GROUPS: { label: string; fields: ProfileField[] }[] = [
+  { label: '기본 정보', fields: [field('birthday', { hint: '예: 3월 14일' }), field('town', { hint: '예: 회기동' }), field('job', { hint: '예: 낮엔 회사원, 밤엔 대학원생' }), field('mbti', { choices: MBTI }), field('blood', { choices: ['A형', 'B형', 'O형', 'AB형'] })] },
+  { label: '취향', fields: [field('skill', { hint: '예: 엑셀 단축키' }), field('likes', { hint: '예: 비 오는 날 파전' }), field('dislikes', { hint: '예: 팀플 무임승차' }), field('craze', { hint: '예: 러닝' })] },
+  { label: '회기인 문답', fields: [field('party', { hint: '예: 1차만 간다더니 3차까지' }), field('future', { hint: '예: 제주도에서 카페 사장' })] },
+];
+export const PROFILE_KEYS: ProfileKey[] = ['intro', ...PROFILE_GROUPS.flatMap((g) => g.fields.map((f) => f.key))];
 // 미니홈피에서 바로 고르는 기분
 export const MOODS = ['기쁨 ^_^', '설렘 *^^*', '평온 -_-', '졸림 zZ', '배고픔 ㅠ', '우울 ㅜㅜ', '버닝 =3', '멘붕 @_@'] as const;
 export const MAX_ITEMS = 14;
@@ -145,7 +166,7 @@ export function parseSettings(body: unknown): { ok: true; value: HomeSettings } 
   return { ok: true, value: { ...text, skin, wall, floor, person, tune, items: placed } };
 }
 
-// 맨션에 걸리는 집 하나
+// 미니홈피 하나. unit은 집마다 다른 번호
 export type Home = {
   unit: number;
   owner: string;
@@ -155,15 +176,12 @@ export type Home = {
 };
 
 export const CARETAKER_UNIT = 1;
-export const MAX_UNIT = 400;
-// 한 층에 두 집: 1→101호, 2→102호, 3→201호
-export const unitLabel = (unit: number) => `${Math.ceil(unit / 2)}0${((unit - 1) % 2) + 1}호`;
 
-const blank = { mood: '', thought: '', intro: '', hello: '안녕!', skill: '', likes: '', dislikes: '' };
+const blank = { mood: '', thought: '', intro: '', hello: '안녕!', skill: '', likes: '', dislikes: '', birthday: '', town: '', job: '', mbti: '', blood: '', craze: '', party: '', future: '' };
 
 const put = (kind: ItemKind, x: number, z: number, dir = 0): Item => ({ kind, x, z, dir });
 
-// 처음 입주할 때 깔려 있는 방. 방 번호에 따라 돌아가며 나온다
+// 처음 만들 때 깔려 있는 방. 돌아가며 나온다
 const STARTERS: HomeSettings[] = [
   {
     ...blank, title: '', skin: 'pink', tune: 1, wall: 'pink', floor: 'oak',
@@ -192,15 +210,15 @@ export function starterSettings(unit: number, nickname: string): HomeSettings {
   return { ...base, title: `${nickname}의 미니홈피`, person: { ...base.person }, items: base.items.map((it) => ({ ...it })) };
 }
 
-// 101호에는 늘 관리인이 산다. 첫 입주자가 와도 맨션이 비어 보이지 않게
+// 관리인의 집은 늘 있다. 첫 회원이 와도 구경할 집이 있게
 export const CARETAKER: Home = {
   unit: CARETAKER_UNIT,
   owner: '관리인',
   mine: false,
   caretaker: true,
   settings: {
-    title: '회기맨션 관리실', mood: '반가움', thought: '오늘은 누가 입주할까?', intro: '들어온 순서대로 인사합니다. 나갈 때도 인사합니다.', hello: '빈방 있어요. 구경하고 가세요!',
-    skill: '손 흔들기', likes: '새로 온 입주민', dislikes: '읽고 답 없는 단톡방',
+    ...blank, title: '관리인의 미니홈피', mood: '반가움', thought: '오늘은 누가 놀러 올까?', intro: '들어온 순서대로 인사합니다. 나갈 때도 인사합니다.', hello: '천천히 구경하고 가세요!',
+    skill: '손 흔들기', likes: '새로 온 친구', dislikes: '읽고 답 없는 단톡방', job: '미니홈피 지킴이', craze: '방명록 답글 달기', party: '제일 먼저 와서 불 켜는 사람',
     skin: 'blue', tune: 0, wall: 'apricot', floor: 'oak',
     person: { look: 'curly', x: 1.8, z: 1.8, dir: 0 },
     items: [put('window', 1.6, 0.95, 1), put('clock', 0.5, 1.12), put('rack', 2.25, 0.98), put('rug', 1.7, 1.75), put('desk', 0.95, 0.44), put('sofa', 2.2, 0.35), put('tv', 0.2, 1.6, 1), put('plant', 0.2, 2.5)],

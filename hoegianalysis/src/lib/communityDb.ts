@@ -315,7 +315,7 @@ async function runInit(): Promise<void> {
     );
     CREATE INDEX IF NOT EXISTS idx_login_sessions_member ON login_sessions(member_id);
 
-    -- 미니홈피: 회원 한 명에 방 하나. unit은 맨션 방 번호(1은 관리실), 꾸민 내용은 JSON 한 덩어리
+    -- 미니홈피: 회원 한 명에 하나. unit은 집 번호(1은 관리인), 꾸민 내용은 JSON 한 덩어리
     CREATE TABLE IF NOT EXISTS minihomes (
       member_id TEXT PRIMARY KEY,
       unit INTEGER NOT NULL UNIQUE,

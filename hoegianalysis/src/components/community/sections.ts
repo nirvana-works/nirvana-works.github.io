@@ -19,7 +19,7 @@ export const OFFICE_PAGES = [
 export const MENUS = [
   { href: '/notice', short: '공지', name: '공지사항', en: 'Notice', blurb: '번개와 탐방 소식. 교수님이 직접 붙입니다', color: 'yellow', art: 'megaphone' },
   { href: '/schedule', short: '일정', name: '학교 일정', en: 'Calendar', blurb: '축제, 시험, 방학. 학교 행사 달력', color: 'blue', art: 'calendar' },
-  { href: '/minihome', short: '미니홈피', name: '미니홈피', en: 'Mini Home', blurb: '회기맨션에 모여 사는 우리들. 방을 누르면 미니홈피가 열립니다', color: 'white', art: 'house' },
+  { href: '/minihome', short: '미니홈피', name: '미니홈피', en: 'Mini Home', blurb: '내 방을 꾸미고 친구들 방에 놀러 가는 곳', color: 'white', art: 'house' },
   { href: '/games', short: '놀이', name: '놀이터', en: 'Playground', blurb: '낙서 벽과 폰으로 같이 노는 게임들', color: 'yellow', art: 'gamepad' },
   { href: '/office', short: '교수님', name: '교수님의 공간', en: "Professor's Room", blurb: '교수님 소개와 포트폴리오', color: 'blue', art: 'professor', children: OFFICE_PAGES },
   { href: '/portal', short: '학사', name: '학사포탈', en: 'Academic Portal', blurb: '출석 성적표, 개설과목 같은 학사 정보를 모아 둔 곳', color: 'white', art: 'nupjuk', children: PORTAL_PAGES },

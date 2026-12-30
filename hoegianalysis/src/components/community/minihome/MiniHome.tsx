@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { call } from './api';
 import { playBgm, tuneSeconds } from './bgm';
-import { MOODS, SKINS, TEXT_LIMITS, TUNE_NAMES, WALLS, unitLabel, type Home, type SkinId } from './homes';
+import { MOODS, SKINS, TEXT_LIMITS, TUNE_NAMES, WALLS, type Home, type SkinId } from './homes';
 import { MiniRoom, PersonPicture } from './MiniRoom';
 import { PhotoAlbum } from './PhotoAlbum';
+import { ProfilePane } from './ProfilePane';
 import { IlchonPane, PostForm, PostList } from './SocialParts';
 import type { HomeSocial } from './social';
 
@@ -36,7 +37,7 @@ const Rings = ({ className }: { className: string }) => (
 
 type Props = {
   home: Home;
-  onClose: () => void;
+  resting: boolean; // 꾸미는 동안에는 뒤에서 움직이지 않는다
   onSurf: (() => void) | null;
   onEdit: () => void;
   onVisit: (unit: number) => void; // 다른 집으로 가기
@@ -44,9 +45,10 @@ type Props = {
   onChanged: (home: Home) => void; // 기분이나 생각을 바꿨을 때
 };
 
-// 그 시절 미니홈피: 스프링 다이어리를 펼친 모양. 왼쪽 프로필, 오른쪽 본문, 오른쪽 끝에 견출지 탭
-export function MiniHomePopup({ home, onClose, onSurf, onEdit, onVisit, onIlchonChanged, onChanged }: Props) {
+// 그 시절 미니홈피: 스프링 다이어리를 펼친 모양. 내용만큼 길어진다. 왼쪽 프로필, 오른쪽 본문, 오른쪽 끝에 견출지 탭
+export function MiniHome({ home, resting, onSurf, onEdit, onVisit, onIlchonChanged, onChanged }: Props) {
   const [tab, setTab] = useState<Tab>('home');
+  const [writing, setWriting] = useState(false); // 프로필 적는 중
   const [saying, setSaying] = useState(false);
   const [playing, setPlaying] = useState(false);
   const stopRef = useRef<(() => void) | null>(null);
@@ -54,11 +56,6 @@ export function MiniHomePopup({ home, onClose, onSurf, onEdit, onVisit, onIlchon
   const [loadError, setLoadError] = useState('');
   const s = home.settings;
   const { accent } = SKINS[s.skin];
-  const profile = [
-    { label: '특기', value: s.skill },
-    { label: '좋아하는 것', value: s.likes },
-    { label: '싫어하는 것', value: s.dislikes },
-  ].filter((p) => p.value);
 
   // 들어올 때(POST)만 방문을 세고, 글을 쓴 뒤 다시 읽을 때(GET)는 세지 않는다
   const load = useCallback(
@@ -99,7 +96,7 @@ export function MiniHomePopup({ home, onClose, onSurf, onEdit, onVisit, onIlchon
     <Empty>불러오는 중</Empty>
   );
 
-  // 창을 닫거나 다른 집으로 가면 음악을 끈다
+  // 다른 페이지나 다른 집으로 가면 음악을 끈다
   useEffect(() => () => stopRef.current?.(), []);
 
   function toggleBgm() {
@@ -137,17 +134,15 @@ export function MiniHomePopup({ home, onClose, onSurf, onEdit, onVisit, onIlchon
   );
 
   return (
-    <div className="mh-window flex h-[min(94dvh,780px)] flex-col font-sign sm:h-[min(92dvh,720px)]" style={skinVars(s.skin)}>
-      <div className="flex h-11 shrink-0 items-center gap-3 pl-4 sm:h-[60px] sm:pr-2">
+    <div className="mh-window flex flex-col font-sign sm:min-h-[640px]" style={skinVars(s.skin)}>
+      <div className="flex h-11 shrink-0 items-center gap-3 px-4 sm:h-[60px]">
         <p className="min-w-0 flex-1 truncate text-[13px] font-bold text-[#4d5d69]">
-          {unitLabel(home.unit)} {home.owner} 미니홈피
+          {home.owner}님의 미니홈피
         </p>
         {player('hidden h-11 w-[280px] sm:flex')}
-        <button type="button" onClick={onClose} aria-label="닫기" className="grid h-11 w-11 shrink-0 place-items-center text-[17px] font-bold text-[#5b6b77] hover:text-ink">
-          ✕
-        </button>
       </div>
 
+      {player('mx-3 mb-3 flex h-12 shrink-0 sm:hidden')}
       <div className="flex min-h-0 flex-1 pb-2.5 pl-3 sm:pb-4 sm:pl-5">
         <div className="mh-cover flex min-w-0 flex-1 p-2.5 pl-3 sm:p-3">
           <Rings className="-left-[9px] top-[12%] w-[26px] sm:hidden" />
@@ -173,6 +168,18 @@ export function MiniHomePopup({ home, onClose, onSurf, onEdit, onVisit, onIlchon
                     </div>
                     <div className="flex min-w-0 flex-1 flex-col gap-2">
                       {s.intro && <p className="break-words leading-relaxed text-[#444]">{s.intro}</p>}
+                      {home.mine && !s.intro && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTab('profile');
+                            setWriting(true);
+                          }}
+                          className={`${plain} min-h-[44px] px-2`}
+                        >
+                          프로필 적기
+                        </button>
+                      )}
                       <p className="mt-auto border-dotted border-[#93a4b0] font-bold sm:border-t sm:pt-2.5">{home.owner}</p>
                       {ilchonLabel && (
                         <button type="button" onClick={() => setTab('ilchon')} className="min-h-[40px] rounded-[5px] px-2 font-bold text-white" style={{ backgroundColor: accent }}>
@@ -231,7 +238,7 @@ export function MiniHomePopup({ home, onClose, onSurf, onEdit, onVisit, onIlchon
                       {home.mine && <Thought home={home} onChanged={onChanged} />}
                       <div className="overflow-hidden rounded-[7px] border-[1.5px] border-[#a3b1bb] bg-[#fdf1da]">
                         <button type="button" onClick={() => setSaying(true)} aria-label={`${home.owner}에게 말 걸기`} className="mx-auto block w-full max-w-[440px]">
-                          <MiniRoom alive room={s} bubble={saying ? s.hello || '안녕!' : s.thought} id={`p-${home.unit}`} />
+                          <MiniRoom alive={!resting} room={s} bubble={saying ? s.hello || '안녕!' : s.thought} id={`p-${home.unit}`} />
                         </button>
                         {home.mine && (
                           <p className="flex justify-end border-t border-[#c3ccd2] bg-[#f4f6f7]">
@@ -260,15 +267,7 @@ export function MiniHomePopup({ home, onClose, onSurf, onEdit, onVisit, onIlchon
                   {tab === 'profile' && (
                     <>
                       <Heading>프로필</Heading>
-                      <dl className="mt-2">
-                        {profile.map((p) => (
-                          <div key={p.label} className="flex gap-3 border-b border-dotted border-[#c3ccd2] py-2.5">
-                            <dt className="w-[84px] shrink-0 text-[#555]">{p.label}</dt>
-                            <dd className="min-w-0 break-words font-bold">{p.value}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                      {profile.length === 0 && <Empty>아직 적은 프로필이 없어요.</Empty>}
+                      <ProfilePane home={home} editing={writing} onEditing={setWriting} onChanged={onChanged} />
                       <div className="mt-5">
                         <Heading>일촌 {social ? `${social.ilchons.length}명` : ''}</Heading>
                         {!social && loading}
@@ -354,7 +353,6 @@ export function MiniHomePopup({ home, onClose, onSurf, onEdit, onVisit, onIlchon
           })}
         </nav>
       </div>
-      {player('mx-3 mb-3 flex h-12 shrink-0 sm:hidden')}
     </div>
   );
 }

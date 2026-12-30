@@ -6,7 +6,7 @@ import sprites from './sprites.json';
 import { useWander } from './useWander';
 
 // 미니룸: 모서리에서 비스듬히 내려다본 방. 물건은 미리 찍어 둔 3D 이미지를 뒤에서부터 겹쳐 놓는다.
-// 맨션의 작은 칸과 팝업의 큰 그림이 같은 그림을 쓴다
+// 친구들 목록의 작은 칸과 미니홈피의 큰 그림이 같은 그림을 쓴다
 type Frame = number[] | null; // 기준점에서 본 [왼쪽, 위, 폭, 높이]
 const SPRITES = sprites as unknown as Record<string, { size?: number[]; at?: Frame[]; shadow?: Frame[] }>;
 const { size: S, wall: H } = ROOM;
@@ -86,7 +86,7 @@ type Props = {
   // 꾸미기 화면에서만: 고른 물건의 자리를 표시하고, 누르면 알려 준다
   selected?: Target | null;
   bubble?: string; // 머리 위 말풍선. 사람을 따라다닌다
-  small?: boolean; // 맨션의 작은 칸
+  small?: boolean; // 친구들 목록의 작은 칸
   onGrab?: (what: Target, e: React.PointerEvent<SVGElement>) => void;
 };
 

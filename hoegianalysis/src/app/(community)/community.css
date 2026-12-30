@@ -471,14 +471,6 @@
 }
 .mh-progress { transform-origin: left; animation: mh-play linear infinite; }
 
-/* 회기맨션 나무 문패 */
-.mh-plate {
-  border: 2px solid #c99b6d;
-  border-radius: 5px;
-  background: #fdf6e6;
-  color: #5b3a26;
-  box-shadow: 0 1px 2px rgba(90, 60, 35, 0.35);
-}
 @media (prefers-reduced-motion: reduce) {
   .mh-window { animation: none; }
   .mh-progress { animation: none; }

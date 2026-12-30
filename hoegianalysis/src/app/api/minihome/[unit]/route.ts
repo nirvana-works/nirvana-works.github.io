@@ -13,7 +13,7 @@ async function show(unit: string, visiting: boolean) {
     if (!allowed) return NextResponse.json({ error: '회원만 볼 수 있어요.' }, { status: 401 });
     if (visiting) await recordVisit(unit, member);
     const social = await getSocial(unit, member);
-    if (!social) return NextResponse.json({ error: '이사 간 집이에요.' }, { status: 404 });
+    if (!social) return NextResponse.json({ error: '없어진 미니홈피예요.' }, { status: 404 });
     return NextResponse.json({ social }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     return crashed('/api/minihome/[unit]', error);

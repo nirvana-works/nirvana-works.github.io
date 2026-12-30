@@ -4,49 +4,43 @@ import { useEffect, useRef, useState } from 'react';
 import { playBgm } from './bgm';
 import {
   FLOORS, FLOOR_ITEMS, ITEM_NAMES, LOOKS, MAX_ITEMS, SKINS, TEXT_LIMITS, TUNE_NAMES, WALLS, WALL_ITEMS,
-  fitSpot, unitLabel,
+  fitSpot,
   type FloorId, type Home, type HomeSettings, type ItemKind, type LookId, type SkinId, type Spot, type TextKey, type WallId,
 } from './homes';
-import { skinVars } from './MiniHomePopup';
+import { skinVars } from './MiniHome';
 import { MiniRoom, PersonPicture } from './MiniRoom';
 import { VIEW, dragTo, findSpot, isFree, onWall, thingsOf, turned, type Target } from './roomSpace';
 
 const TABS = [
   { id: 'items', label: '가구' },
   { id: 'look', label: '벽·바닥' },
-  { id: 'person', label: '사람' },
+  { id: 'person', label: '캐릭터' },
   { id: 'text', label: '글' },
   { id: 'mood', label: '색·음악' },
 ] as const;
 
 const FIELDS: { key: TextKey; label: string; hint: string }[] = [
   { key: 'title', label: '미니홈피 제목', hint: '' },
-  { key: 'mood', label: '오늘의 기분', hint: '예: 졸림' },
   { key: 'thought', label: '오늘은 무슨 생각을 하시나요?', hint: '적으면 머리 위에 말풍선이 떠요' },
-  { key: 'intro', label: '소개', hint: '왼쪽 프로필에 보여요' },
   { key: 'hello', label: '한마디', hint: '방을 누르면 하는 말' },
-  { key: 'skill', label: '특기', hint: '' },
-  { key: 'likes', label: '좋아하는 것', hint: '' },
-  { key: 'dislikes', label: '싫어하는 것', hint: '' },
 ];
 
 const chip = (on: boolean) => `min-h-[44px] rounded-[7px] border-[1.5px] px-3 text-[14px] font-bold ${on ? 'border-[#d98338] bg-[#ffe3c2]' : 'border-[#c3ccd2] bg-white hover:border-[#7f8f9b]'}`;
 const toolButton = 'min-h-[44px] rounded-[7px] border-[1.5px] border-[#93a4b0] bg-white px-3 text-[14px] font-bold disabled:opacity-40';
 
 type Props = {
-  unit: number;
   initial: HomeSettings;
   isNew: boolean;
   onDirty: (dirty: boolean) => void;
-  onCancel: () => void;
+  onCancel?: () => void;
   onSaved: (home: Home) => void;
-  onMovedOut: () => void;
+  onMovedOut?: () => void;
 };
 
 // 방 꾸미기: 위에는 미리보기(가구를 손으로 끌어 옮긴다), 아래에는 고를 재료
-export function HomeEditor({ unit, initial, isNew, onDirty, onCancel, onSaved, onMovedOut }: Props) {
+export function HomeEditor({ initial, isNew, onDirty, onCancel, onSaved, onMovedOut }: Props) {
   const [draft, setDraft] = useState(initial);
-  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('items');
+  const [tab, setTab] = useState<(typeof TABS)[number]['id']>(isNew ? 'person' : 'items');
   const [selected, setSelected] = useState<Target | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -147,7 +141,7 @@ export function HomeEditor({ unit, initial, isNew, onDirty, onCancel, onSaved, o
       const data = (await res.json()) as { home?: Home; error?: string };
       if (!res.ok) throw new Error(data.error ?? '저장하지 못했어요. 다시 시도해 주세요.');
       if (data.home) onSaved(data.home);
-      else onMovedOut();
+      else onMovedOut?.();
     } catch (err) {
       setError(err instanceof TypeError || err instanceof SyntaxError ? '연결이 불안정해요. 다시 시도해 주세요.' : (err as Error).message);
       setBusy(false);
@@ -161,11 +155,13 @@ export function HomeEditor({ unit, initial, isNew, onDirty, onCancel, onSaved, o
     <div className="mh-window flex h-[min(92dvh,720px)] flex-col font-sign" style={skinVars(draft.skin)}>
       <div className="flex h-11 shrink-0 items-center pl-4">
         <p className="min-w-0 flex-1 truncate text-[14px] font-bold">
-          {unitLabel(unit)} {isNew ? '입주하기' : '방 꾸미기'}
+          {isNew ? '내 미니홈피 만들기' : '미니룸 꾸미기'}
         </p>
-        <button type="button" onClick={onCancel} aria-label="닫기" className="grid h-11 w-11 place-items-center text-[17px] font-bold text-[#5b6b77] hover:text-ink">
-          ✕
-        </button>
+        {onCancel && (
+          <button type="button" onClick={onCancel} aria-label="닫기" className="grid h-11 w-11 place-items-center text-[17px] font-bold text-[#5b6b77] hover:text-ink">
+            ✕
+          </button>
+        )}
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-2.5 p-3 pt-0">
@@ -310,15 +306,15 @@ export function HomeEditor({ unit, initial, isNew, onDirty, onCancel, onSaved, o
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="mr-auto">방, 사진, 일촌평, 방명록이 모두 지워지고 되돌릴 수 없어요.</p>
                       <button type="button" className={toolButton} onClick={() => setLeaving(false)}>
-                        그냥 살기
+                        그대로 두기
                       </button>
                       <button type="button" disabled={busy} className={`${toolButton} !bg-seal text-white`} onClick={() => send('DELETE')}>
-                        방 지우고 나가기
+                        모두 지우기
                       </button>
                     </div>
                   ) : (
                     <button type="button" className={`${toolButton} text-seal`} onClick={() => setLeaving(true)}>
-                      이사 나가기
+                      미니홈피 없애기
                     </button>
                   )}
                 </div>
@@ -335,10 +331,10 @@ export function HomeEditor({ unit, initial, isNew, onDirty, onCancel, onSaved, o
         <button
           type="button"
           disabled={busy}
-          onClick={() => send(isNew ? 'POST' : 'PUT', { unit, settings: draft })}
+          onClick={() => send(isNew ? 'POST' : 'PUT', { settings: draft })}
           className="mh-point h-12 shrink-0 !rounded-[10px] text-[16px]"
         >
-          {busy ? '저장하는 중' : isNew ? '이 방에 입주하기' : '저장하기'}
+          {busy ? '저장하는 중' : isNew ? '미니홈피 만들기' : '저장하기'}
         </button>
       </div>
     </div>

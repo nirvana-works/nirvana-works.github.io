@@ -214,20 +214,3 @@ sprites['people'] = rig
 oval = [(14 * np.cos(t) + 4, 6.5 * np.sin(t)) for t in np.linspace(0, 6.28, 24)]
 sprites['person'] = {'shadow': [soft('person-s', [oval], 3, 110)]}
 json.dump(sprites, open(table, 'w'), separators=(',', ':'))
-
-# 회기맨션: 옥상과 1층 현관은 그림을 쓰고, 층은 사는 집 수만큼 화면에서 쌓는다
-m = Image.open(f'{here}/art/mansion.webp').convert('RGB')
-def shrink_to(im, w, name): im.resize((w, round(im.height * w / im.width)), Image.LANCZOS).save(f'{dst}/{name}.webp', quality=88, method=6)
-shrink_to(m.crop((110, 92, 1390, 652)), 1280, 'mansion-roof')
-shrink_to(m.crop((835, 1058, 1239, 1402)), 606, 'mansion-empty')
-b = np.asarray(m).astype(np.float32).copy()
-def spread(x0, x1, y0, y1):  # 양쪽 가장자리 색을 이어 자리를 메운다 (방과 문패 지우기)
-    l, r = b[y0:y1, x0 - 6:x0].mean(1), b[y0:y1, x1:x1 + 6].mean(1); k = np.linspace(0, 1, x1 - x0)[None, :, None]
-    b[y0:y1, x0:x1] = l[:, None] * (1 - k) + r[:, None] * k
-spread(298, 455, 1800, 1856); spread(1048, 1206, 1800, 1856)
-tone = np.array([np.interp(np.arange(1446, 1797), (1446, 1600, 1796), c) for c in ((239, 239, 234), (224, 223, 220), (202, 197, 195))]).T
-for x0, x1 in ((170, 574), (924, 1330)):  # 1층의 두 방을 벽으로. 현관 쪽은 서서히 섞는다
-    keep = np.interp(np.arange(x0, x1), (x0, x0 + 1, x1 - 6, x1) if x0 < 500 else (x0, x0 + 6, x1 - 1, x1), (0, 0, 0, 1) if x0 < 500 else (1, 0, 0, 0))[None, :, None]
-    b[1446:1797, x0:x1] = b[1446:1797, x0:x1] * keep + tone[:, None] * (1 - keep)
-shrink_to(Image.fromarray(b.clip(0, 255).astype('uint8')).crop((110, 1446, 1390, 1888)), 1280, 'mansion-lobby')
-json.dump(sprites, open(table, 'w'), separators=(',', ':'))
