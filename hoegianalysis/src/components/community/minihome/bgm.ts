@@ -9,6 +9,8 @@ const TUNES: Tune[] = [
   { beat: 0.3, lead: [0, null, 3, null, 6, 5, 3, null, 0, null, -2, null, 3, 2, 0, null], bass: [-12, -14, -16, -17] },
 ];
 
+export const tuneSeconds = (index: number) => TUNES[index % TUNES.length].beat * TUNES[index % TUNES.length].lead.length;
+
 // 재생을 시작하고 멈추는 함수를 돌려준다. 브라우저 규칙상 누른 순간에 불러야 소리가 난다
 export function playBgm(index: number): () => void {
   const tune = TUNES[index % TUNES.length];

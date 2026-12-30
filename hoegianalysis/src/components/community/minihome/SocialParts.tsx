@@ -4,9 +4,9 @@ import { useState } from 'react';
 import { call } from './api';
 import { SOCIAL_LIMITS, type Post, type PostKind, type Relation } from './social';
 
-const small = 'min-h-[44px] border border-[#8a8a8a] bg-[#f4f4f4] px-3 text-[13px] font-bold hover:bg-white disabled:opacity-50';
-const solid = 'min-h-[44px] px-4 text-[13px] font-bold text-white disabled:opacity-50';
-const input = 'w-full border border-[#8a8a8a] bg-white px-2.5 text-[16px] placeholder:text-[#6b6b6b]';
+const small = 'min-h-[44px] rounded-[5px] border border-[#a3b1bb] bg-[#f4f6f7] px-3 text-[13px] font-bold hover:bg-white disabled:opacity-50';
+const solid = 'min-h-[44px] rounded-[5px] px-4 text-[13px] font-bold text-white disabled:opacity-50';
+const input = 'w-full rounded-[5px] border border-[#a3b1bb] bg-white px-2.5 text-[16px] placeholder:text-[#6b6b6b]';
 
 function when(iso: string): string {
   const d = new Date(iso);
@@ -67,8 +67,8 @@ export function PostForm({ unit, kind, accent, onDone }: { unit: number; kind: P
       {kind === 'comment' ? (
         <div className="flex gap-1.5">
           <input aria-label={name} value={body} maxLength={SOCIAL_LIMITS.comment} onChange={(e) => setBody(e.target.value)} placeholder="일촌평 한마디" className={`${input} h-11 min-w-0 flex-1`} />
-          <button type="submit" disabled={busy || !body.trim()} className={`${solid} shrink-0`} style={{ backgroundColor: accent }}>
-            남기기
+          <button type="submit" disabled={busy || !body.trim()} className="mh-point min-h-[44px] shrink-0 px-4 text-[13px]">
+            등록
           </button>
         </div>
       ) : (
@@ -82,8 +82,8 @@ export function PostForm({ unit, kind, accent, onDone }: { unit: number; kind: P
             <span className="ml-auto text-[12px] text-[#555]">
               {[...body].length}/{SOCIAL_LIMITS.guest}
             </span>
-            <button type="submit" disabled={busy || !body.trim()} className={solid} style={{ backgroundColor: accent }}>
-              남기기
+            <button type="submit" disabled={busy || !body.trim()} className="mh-point min-h-[44px] px-4 text-[13px]">
+              등록
             </button>
           </div>
         </>
@@ -113,22 +113,22 @@ export function PostList({ posts, kind, accent, onDone }: { posts: Post[]; kind:
   return (
     <>
       <Alert>{error}</Alert>
-      <ul className={`mt-2 flex flex-col ${kind === 'comment' ? 'gap-0.5' : 'gap-3'}`}>
+      <ul className={`mt-2 flex flex-col ${kind === 'comment' ? 'rounded-[6px] border border-[#c3ccd2] px-2.5' : 'gap-3'}`}>
         {posts.map((p) =>
           kind === 'comment' ? (
-            <li key={p.id} className="flex items-start gap-1">
+            <li key={p.id} className="flex items-start gap-1 border-b border-dotted border-[#b4bfc6] last:border-b-0">
               <p className="min-w-0 flex-1 break-words py-1.5 leading-relaxed">
-                {p.body}{' '}
-                <span style={{ color: accent }}>
-                  ({p.authorTitle && `${p.authorTitle} `}
-                  {p.author})
-                </span>
+                <b style={{ color: accent }}>
+                  [{p.authorTitle && `${p.authorTitle} `}
+                  {p.author}]
+                </b>{' '}
+                {p.body} <span className="whitespace-nowrap text-[12px] text-[#66717a]">({when(p.createdAt)})</span>
               </p>
               {trash(p)}
             </li>
           ) : (
-            <li key={p.id} className="border border-[#c9c9c9]">
-              <div className="flex min-h-[36px] items-center gap-2 bg-[#f0f0f0] pl-2.5">
+            <li key={p.id} className="overflow-hidden rounded-[6px] border border-[#c3ccd2]">
+              <div className="flex min-h-[36px] items-center gap-2 bg-[#eef2f4] pl-2.5">
                 <b className="min-w-0 break-words py-1.5">
                   {p.author}
                   {p.authorTitle && <span style={{ color: accent }}> ({p.authorTitle})</span>}
@@ -232,16 +232,16 @@ export function RequestCard({ id, nickname, mine, theirs, onDone }: { id: string
     if (await run(() => call(`/ilchon/${id}`, method))) onDone();
   };
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 border-2 border-ink bg-white p-3 text-[14px]">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] border-[1.5px] border-[#93a4b0] bg-white p-3 text-[14px]">
       <div className="min-w-[180px] flex-1">
         <p className="font-bold">{nickname}님이 일촌을 신청했어요</p>
         <Titles owner={nickname} mine={mine} theirs={theirs} />
       </div>
       <div className="flex gap-2">
-        <button type="button" disabled={busy} onClick={() => answer('POST')} className="min-h-[44px] border-2 border-ink bg-sticker px-4 font-bold hover:bg-[#e3c900] disabled:opacity-50">
+        <button type="button" disabled={busy} onClick={() => answer('POST')} className="mh-point min-h-[44px] px-4">
           일촌 맺기
         </button>
-        <button type="button" disabled={busy} onClick={() => answer('DELETE')} className="min-h-[44px] border-2 border-ink bg-white px-4 font-bold disabled:opacity-50">
+        <button type="button" disabled={busy} onClick={() => answer('DELETE')} className="min-h-[44px] rounded-[5px] border border-[#a3b1bb] bg-white px-4 font-bold disabled:opacity-50">
           거절
         </button>
       </div>

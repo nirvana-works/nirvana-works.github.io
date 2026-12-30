@@ -83,70 +83,80 @@ export function Mansion({ initialHomes, nickname, requests }: { initialHomes: Ho
         </ul>
       )}
 
-      <div aria-hidden className="relative mx-3 flex items-end justify-between px-4">
-        <span className="h-9 w-10 rounded-t-[4px] border-2 border-b-0 border-ink bg-[#e0764a]" />
-        <span className="mb-0 border-2 border-b-0 border-ink bg-cube px-5 py-2 text-[22px] font-black leading-none text-white">회기맨션</span>
-        <span className="h-6 w-14 rounded-t-full border-2 border-b-0 border-ink bg-white" />
-      </div>
-      <div aria-hidden className="h-4 border-2 border-ink bg-seal" />
-
-      <div className="mx-2 border-x-2 border-ink bg-[#f1e6d0] px-2 pt-2 sm:px-3 sm:pt-3">
-        {floors.map((units) => (
-          <ul key={units[0]} className="grid grid-cols-2 gap-2 pb-2 sm:gap-3 sm:pb-3">
-            {units.map((unit) => {
-              const h = byUnit.get(unit);
-              if (h)
+      {/* 옥상과 1층은 그림이고, 그 사이에 사는 집 수만큼 층을 쌓는다. 그림 폭 1280 가운데 건물 벽은 37~1243 */}
+      <div className="overflow-hidden rounded-[16px]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/minihome/mansion-roof.webp" alt="" width={1280} height={560} className="block h-auto w-full" />
+        <div className="-mt-px bg-gradient-to-b from-[#c9dfea] to-[#f6efe1] px-[2.89%]">
+        <div className="bg-[#eee1cd] px-[2.4%]">
+          {floors.map((units) => (
+            <ul key={units[0]} className="grid grid-cols-2 gap-x-[2.6%] pb-2 sm:pb-3">
+              {units.map((unit) => {
+                const h = byUnit.get(unit);
+                const name = h ? h.owner : '빈방';
+                const plate = (
+                  <span className={`mh-plate relative z-10 mx-auto -mt-2 flex w-fit max-w-[94%] items-center gap-1 px-2 py-0.5 text-[12px] font-bold leading-snug sm:text-[14px] ${h?.mine ? '!bg-[#ffe3c2]' : ''}`}>
+                    <span className="shrink-0">{unitLabel(unit)}</span>
+                    <span className="truncate">{name}</span>
+                  </span>
+                );
+                const frame = 'overflow-hidden rounded-[4px] border border-[#d9c4a5] shadow-[inset_0_2px_6px_rgba(90,60,35,.35)]';
+                if (h)
+                  return (
+                    <li key={unit}>
+                      <button type="button" onClick={() => setView({ mode: 'view', unit })} aria-haspopup="dialog" aria-label={`${unitLabel(unit)} ${h.owner} 미니홈피 열기`} className="group block w-full active:translate-y-[2px]">
+                        <span className={`block ${frame}`}>
+                          <MiniRoom alive={!view} room={h.settings} bubble={h.settings.thought} small id={`m-${unit}`} className="transition-[filter] group-hover:brightness-105" />
+                        </span>
+                        {plate}
+                      </button>
+                    </li>
+                  );
+                const canMoveIn = nickname !== null && !mine;
+                const dark = (
+                  <>
+                    <span className={`relative block ${frame}`}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src="/minihome/mansion-empty.webp" alt="" loading="lazy" className="block aspect-[464/396] w-full object-cover" />
+                      {/* 그림 속 팻말 위에 지금 상황에 맞는 글자를 얹는다 */}
+                      <span className="absolute left-[50.3%] top-[51.5%] grid h-[31%] w-[58%] -translate-x-1/2 -translate-y-1/2 -rotate-[4.5deg] place-items-center rounded-[8%/16%] bg-[#e0b985] text-[14px] font-black text-[#5b3a26] sm:text-[20px]">
+                        {canMoveIn ? '입주하기' : '빈방'}
+                      </span>
+                    </span>
+                    {plate}
+                  </>
+                );
                 return (
                   <li key={unit}>
-                    <button
-                      type="button"
-                      onClick={() => setView({ mode: 'view', unit })}
-                      aria-haspopup="dialog"
-                      aria-label={`${unitLabel(unit)} ${h.owner} 미니홈피 열기`}
-                      className="group block w-full overflow-hidden border-2 border-ink bg-white text-left active:translate-y-[2px]"
-                    >
-                      <MiniRoom room={h.settings} id={`m-${unit}`} className="transition-[filter] group-hover:brightness-110" />
-                      <span className={`flex items-center gap-1.5 border-t-2 border-ink px-2 py-1.5 text-[13px] font-bold leading-tight group-hover:bg-sticker ${h.mine ? 'bg-sticker' : ''}`}>
-                        <span className="shrink-0 font-latin text-[12px] text-inkMuted">{unitLabel(unit)}</span>
-                        <span className="truncate">{h.owner}</span>
-                      </span>
-                    </button>
+                    {canMoveIn ? (
+                      <button type="button" aria-haspopup="dialog" aria-label={`${unitLabel(unit)} 빈방에 입주하기`} onClick={() => edit(unit)} className="block w-full hover:brightness-110 active:translate-y-[2px]">
+                        {dark}
+                      </button>
+                    ) : (
+                      dark
+                    )}
                   </li>
                 );
-              const canMoveIn = nickname !== null && !mine;
-              const box = 'flex aspect-[4/3] h-full w-full flex-col items-center justify-center border-2 border-dashed p-2 text-center';
-              const label = (
-                <>
-                  <span className="font-latin text-[12px] font-semibold text-inkMuted">{unitLabel(unit)}</span>
-                  <span className="text-[15px] font-black">빈방</span>
-                </>
-              );
-              return (
-                <li key={unit}>
-                  {canMoveIn ? (
-                    <button type="button" aria-haspopup="dialog" onClick={() => edit(unit)} className={`${box} border-ink bg-white/70 hover:bg-sticker`}>
-                      {label}
-                      <span className="mt-1 text-[13px] font-bold text-cube">+ 입주하기</span>
-                    </button>
-                  ) : (
-                    <div className={`${box} border-ink/50 bg-white/40`}>{label}</div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        ))}
+              })}
+            </ul>
+          ))}
+        </div>
+        </div>
+        <div className="relative -mt-px">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/minihome/mansion-lobby.webp" alt="" width={1280} height={442} className="block h-auto w-full" />
+          {[
+            { left: '20.5%', label: '입주민', count: `${homes.length}명` },
+            { left: '80%', label: '빈방', count: `${floorCount * 2 - homes.length}개` },
+          ].map((b) => (
+            <p key={b.label} className="mh-plate absolute top-[42%] -translate-x-1/2 -translate-y-1/2 px-3 py-1.5 text-center text-[12px] font-bold leading-snug sm:px-5 sm:text-[15px]" style={{ left: b.left }}>
+              {b.label}
+              <br />
+              {b.count}
+            </p>
+          ))}
+        </div>
       </div>
-
-      {/* 1층 현관과 땅 */}
-      <div aria-hidden className="mx-2 flex h-14 items-end justify-center gap-3 border-2 border-b-0 border-ink bg-[#e3d3b4]">
-        <span className="h-7 w-10 border-2 border-b-0 border-ink bg-[#8fd0f0]" />
-        <span className="flex h-11 w-14 border-2 border-b-0 border-ink bg-[#9a6236]">
-          <span className="h-full w-1/2 border-r-2 border-ink" />
-        </span>
-        <span className="h-7 w-10 border-2 border-b-0 border-ink bg-[#8fd0f0]" />
-      </div>
-      <div aria-hidden className="h-3 border-2 border-ink bg-[#58b368]" />
 
       <dialog
         ref={dialogRef}
@@ -157,7 +167,7 @@ export function Mansion({ initialHomes, nickname, requests }: { initialHomes: Ho
         }}
         onClose={() => !dialogRef.current?.open && setView(null)}
         onClick={(e) => e.target === e.currentTarget && view?.mode === 'view' && close()}
-        className={`m-auto w-[calc(100vw-16px)] overflow-visible bg-transparent p-0 text-ink backdrop:bg-black/50 ${view?.mode === 'edit' ? 'max-w-[560px]' : 'max-w-[800px]'}`}
+        className={`m-auto w-[calc(100vw-16px)] overflow-visible bg-transparent p-0 text-ink backdrop:bg-black/50 ${view?.mode === 'edit' ? 'max-w-[560px]' : 'max-w-[940px]'}`}
       >
         {view?.mode === 'view' && shown && (
           <MiniHomePopup
@@ -167,6 +177,7 @@ export function Mansion({ initialHomes, nickname, requests }: { initialHomes: Ho
             onEdit={() => edit(shown.unit)}
             onVisit={(unit) => byUnit.has(unit) && setView({ mode: 'view', unit })}
             onIlchonChanged={() => router.refresh()}
+            onChanged={(home) => setMembers((list) => list.map((h) => (h.mine ? home : h)))}
             onSurf={
               homes.length > 1
                 ? () => {

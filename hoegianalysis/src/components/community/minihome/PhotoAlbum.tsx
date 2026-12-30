@@ -6,8 +6,8 @@ import { shrinkPhoto, type Shrunk } from './shrinkPhoto';
 import { PHOTO_LIMITS, photoUrl, type Photo } from './social';
 
 const PER_PICK = 10; // 한 번에 고를 수 있는 장수
-const button = 'min-h-[44px] border border-[#8a8a8a] bg-[#f4f4f4] px-3 text-[13px] font-bold hover:bg-white disabled:opacity-50';
-const solid = 'min-h-[44px] px-4 text-[13px] font-bold text-white disabled:opacity-50';
+const button = 'min-h-[44px] rounded-[5px] border border-[#a3b1bb] bg-[#f4f6f7] px-3 text-[13px] font-bold hover:bg-white disabled:opacity-50';
+const solid = 'min-h-[44px] rounded-[5px] px-4 text-[13px] font-bold text-white disabled:opacity-50';
 
 type Pending = Shrunk & { key: number; preview: string; caption: string };
 

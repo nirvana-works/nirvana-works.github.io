@@ -33,6 +33,12 @@ export async function listHomes(viewerId: string | null): Promise<Home[]> {
   return r.rows.map((row) => toHome(row as unknown as Row, viewerId));
 }
 
+export async function getMyHome(member: Member): Promise<Home | null> {
+  await initCommunityDb();
+  const r = await getDb().execute({ sql: 'SELECT member_id, unit, data FROM minihomes WHERE member_id = ?', args: [member.id] });
+  return r.rows[0] ? toHome({ ...(r.rows[0] as unknown as Row), nickname: member.nickname }, member.id) : null;
+}
+
 type Result = { ok: true; home: Home } | { ok: false; error: string; status: number };
 
 export async function moveIn(member: Member, unitInput: unknown, settings: HomeSettings): Promise<Result> {

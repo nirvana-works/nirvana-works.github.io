@@ -1,5 +1,5 @@
 // 미니홈피 API 부르기. 실패하면 화면에 그대로 보여 줄 수 있는 문장으로 오류를 던진다
-export async function call<T = { ok: true }>(path: string, method: 'GET' | 'POST' | 'DELETE', body?: unknown): Promise<T> {
+export async function call<T = { ok: true }>(path: string, method: 'GET' | 'POST' | 'PATCH' | 'DELETE', body?: unknown): Promise<T> {
   let data: T & { error?: string };
   let ok = false;
   try {
