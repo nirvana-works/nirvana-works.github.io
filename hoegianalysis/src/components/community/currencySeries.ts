@@ -9,3 +9,12 @@ export const CURRENCY_SERIES = {
     { slug: 'washington', title: '2장 조지 워싱턴: 1달러의 얼굴은 왜 권력을 내려놓았을까', date: '2026년 12월 30일' },
   ],
 };
+
+// 바로 다음 글. 책 끝의 '이어서 읽기'에 쓴다. 마지막 글이면 없다
+export function nextEpisode(slug: string) {
+  const { episodes, href } = CURRENCY_SERIES;
+  const next = episodes[episodes.findIndex((e) => e.slug === slug) + 1];
+  if (!next) return undefined;
+  const [title, subtitle] = next.title.split(': ');
+  return { href: `${href}/${next.slug}`, title, subtitle };
+}

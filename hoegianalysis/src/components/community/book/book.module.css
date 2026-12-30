@@ -224,6 +224,53 @@
 .flow img[data-zoom] {
   cursor: zoom-in;
 }
+/* 이어서 읽기 */
+.nextPage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: var(--th);
+  break-inside: avoid;
+  text-align: center;
+  word-break: keep-all;
+}
+.flow .nextPage p {
+  text-indent: 0;
+  font-size: calc(var(--fs) * 0.85);
+  color: var(--ink-soft);
+}
+.nextPage h3 {
+  font-size: calc(var(--fs) * 1.6);
+  line-height: 1.5;
+  font-weight: 700;
+}
+.nextPage .nextButton {
+  margin-top: var(--lh);
+}
+.nextEnd {
+  padding-top: var(--lh);
+  break-inside: avoid;
+  text-align: center;
+}
+.nextButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: 48px;
+  padding: 8px 22px;
+  border-radius: 3px;
+  font-size: var(--fs);
+  line-height: 1.4;
+  color: #f4ecda;
+  background: #264f45;
+  cursor: pointer;
+}
+.nextButton i,
+.tocNext i {
+  font-style: normal;
+}
 .sectionHead {
   margin: 0 0 var(--lh);
   font-size: calc(var(--fs) * 1.4);
@@ -585,6 +632,34 @@
   font-weight: 700;
   color: #8e2c31;
 }
+.tocNext {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 12px;
+  padding: 8px 16px;
+  border-radius: 3px;
+  font-size: 16px;
+  line-height: 24px;
+  word-break: keep-all;
+  color: #f4ecda;
+  background: #264f45;
+}
+.nextKey {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  min-height: 48px;
+  padding: 8px 22px;
+  border-radius: 3px;
+  color: #f4ecda;
+  background: #264f45;
+}
+.nextKey:not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}
 .toc .popClose {
   position: absolute;
   top: 18px;
@@ -625,6 +700,10 @@
   outline-offset: -6px;
 }
 @media (hover: hover) {
+  .nextButton:hover,
+  .tocNext:hover {
+    background: #1d3f37;
+  }
   .toc li button:hover {
     color: #8e2c31;
   }

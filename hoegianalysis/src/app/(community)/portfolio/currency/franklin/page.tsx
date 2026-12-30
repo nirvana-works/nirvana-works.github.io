@@ -1,7 +1,7 @@
 import { Gowun_Batang } from 'next/font/google';
 import { BookReader } from '@/components/community/book/BookReader';
 import { FRANKLIN_CREDITS, FRANKLIN_NOTES, FRANKLIN_SECTIONS } from '@/components/community/currency/franklin';
-import { CURRENCY_SERIES } from '@/components/community/currencySeries';
+import { CURRENCY_SERIES, nextEpisode } from '@/components/community/currencySeries';
 import CurrencySeriesPage from '../page';
 
 const book = Gowun_Batang({ weight: ['400', '700'], subsets: ['latin'], variable: '--font-book' });
@@ -22,6 +22,7 @@ export default function CurrencyFranklinPage() {
         notes={FRANKLIN_NOTES}
         credits={FRANKLIN_CREDITS}
         closeHref={CURRENCY_SERIES.href}
+        next={nextEpisode('franklin')}
       />
     </div>
   );

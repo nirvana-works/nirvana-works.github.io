@@ -29,6 +29,7 @@ type Props = {
   credits?: Credit[];
   signoff?: string;
   closeHref: string;
+  next?: { href: string; title: string; subtitle?: string }; // 다음 글. 본문 뒤에 이어서 읽기 쪽이 생긴다
 };
 
 // 책 한 면. flow는 본문 몇 번째 쪽, end는 면지(표지 안쪽 종이), blank는 빈 쪽
@@ -62,6 +63,8 @@ function saveSpot(spot: Spot | null) {
     // 저장이 막힌 브라우저에서는 기억하지 않는다
   }
 }
+// 이어서 읽기로 넘어온 책은 표지를 누르지 않아도 펼친다
+const OPEN_KEY = 'hl-book-open';
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function measure(vw: number, vh: number): Geo {
@@ -115,7 +118,7 @@ function Rosette({ className }: { className?: string }) {
   );
 }
 
-export function BookReader({ series, title, heading, subtitle, sections, notes = [], credits = [], signoff, closeHref }: Props) {
+export function BookReader({ series, title, heading, subtitle, sections, notes = [], credits = [], signoff, closeHref, next }: Props) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const measurer = useRef<HTMLDivElement>(null);
@@ -142,6 +145,7 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
   const turnRef = useRef<Turn | null>(null);
   const spot = useRef<Spot>({ s: 0, f: 0 });
   const viewRef = useRef(0);
+  const autoOpen = useRef(false);
   const stageRef = useRef<Stage>('closed');
   viewRef.current = view;
   stageRef.current = stage;
@@ -162,6 +166,12 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
     const d = dialog.current;
     if (!d) return;
     if (!d.open) d.showModal();
+    try {
+      if (sessionStorage.getItem(OPEN_KEY) === window.location.pathname) autoOpen.current = true;
+      sessionStorage.removeItem(OPEN_KEY);
+    } catch {
+      // 저장이 막혀 있으면 표지에서 멈춘다
+    }
     const saved = loadSpot();
     if (saved) {
       spot.current = saved;
@@ -352,15 +362,45 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
     animate(0, 1, 1300, pose, () => setStage('open'));
   }, [animate, pose]);
 
-  const close = useCallback(() => {
-    const leave = () => router.push(closeHref, { scroll: false });
-    if (stageRef.current === 'closed') return leave();
-    if (stageRef.current === 'moving') return;
-    settle(target.current);
-    stageRef.current = 'moving';
-    setStage('moving');
-    animate(1, 0, 800, pose, leave);
-  }, [animate, closeHref, pose, router, settle]);
+  useEffect(() => {
+    if (!autoOpen.current || !geo) return;
+    const t = setTimeout(() => {
+      autoOpen.current = false;
+      open();
+    }, 350);
+    return () => clearTimeout(t);
+  }, [geo, open]);
+
+  // 책을 덮고 href로 간다
+  const leaveTo = useCallback(
+    (href: string) => {
+      const leave = () => router.push(href, { scroll: false });
+      if (stageRef.current === 'closed') return leave();
+      if (stageRef.current === 'moving') return;
+      settle(target.current);
+      stageRef.current = 'moving';
+      setStage('moving');
+      animate(1, 0, 800, pose, leave);
+    },
+    [animate, pose, router, settle],
+  );
+  const close = useCallback(() => leaveTo(closeHref), [closeHref, leaveTo]);
+
+  const nextHref = next?.href;
+  useEffect(() => {
+    if (nextHref) router.prefetch(nextHref);
+  }, [nextHref, router]);
+  const readNext = () => {
+    if (!nextHref || stageRef.current !== 'open') return;
+    setPopup(null);
+    try {
+      sessionStorage.setItem(OPEN_KEY, nextHref);
+    } catch {
+      // 다음 책은 표지에서 시작한다
+    }
+    leaveTo(nextHref);
+    saveSpot(null); // 다 읽은 글은 다음에 처음부터
+  };
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -390,7 +430,7 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
     if (stage !== 'open' || e.button !== 0 || (e.target as HTMLElement).closest('button')) return;
     settle(target.current);
     e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { x: e.clientX, y: e.clientY, lastX: e.clientX, lastT: e.timeStamp, v: 0, dir: 0, hit: (e.target as HTMLElement).closest<HTMLElement>('[data-note],[data-zoom]') };
+    drag.current = { x: e.clientX, y: e.clientY, lastX: e.clientX, lastT: e.timeStamp, v: 0, dir: 0, hit: (e.target as HTMLElement).closest<HTMLElement>('[data-note],[data-zoom],[data-next]') };
   };
   const move = (e: React.PointerEvent) => {
     const d = drag.current;
@@ -418,6 +458,7 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
     if (!d.dir) {
       if (e.type !== 'pointerup' || Math.hypot(e.clientX - d.x, e.clientY - d.y) >= 8) return;
       if (d.hit?.dataset.note) return setPopup({ note: Number(d.hit.dataset.note) });
+      if (d.hit?.dataset.next) return readNext();
       if (d.hit?.dataset.zoom) {
         const fig = sections.flat().find((b): b is Figure => b.t === 'fig' && b.src === d.hit?.dataset.zoom);
         return setPopup(fig ? { fig } : null);
@@ -532,6 +573,22 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
       </Fragment>
     );
   });
+  // 이어서 읽기. 본문이 끝난 바로 다음 쪽에 두고, 주석과 출처까지 다 넘긴 사람을 위해 맨 끝에도 둔다
+  const nextLink = next && (
+    <span data-next="1" className={styles.nextButton}>
+      {next.title} 읽기 <i>›</i>
+    </span>
+  );
+  const nextAt = next ? 1 : 0;
+  if (next)
+    flows.push(
+      <div key="next" className={styles.nextPage}>
+        <p>다음 이야기</p>
+        <h3>{next.title}</h3>
+        {next.subtitle && <p>{next.subtitle}</p>}
+        {nextLink}
+      </div>,
+    );
   if (notes.length)
     flows.push(
       <Fragment key="notes">
@@ -544,6 +601,7 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
             </li>
           ))}
         </ol>
+        {credits.length === 0 && nextLink && <div className={styles.nextEnd}>{nextLink}</div>}
       </Fragment>,
     );
   if (credits.length)
@@ -562,6 +620,7 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
             </li>
           ))}
         </ul>
+        {nextLink && <div className={styles.nextEnd}>{nextLink}</div>}
       </Fragment>,
     );
 
@@ -572,8 +631,8 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
       const h = blocks.find((b) => b.t === 'h');
       return s > 0 && h?.t === 'h' ? [{ s, label: h.text }] : [];
     }),
-    ...(notes.length ? [{ s: sections.length, label: '인물 주석' }] : []),
-    ...(credits.length ? [{ s: sections.length + (notes.length ? 1 : 0), label: '그림 출처' }] : []),
+    ...(notes.length ? [{ s: sections.length + nextAt, label: '인물 주석' }] : []),
+    ...(credits.length ? [{ s: sections.length + nextAt + (notes.length ? 1 : 0), label: '그림 출처' }] : []),
   ].map((t) => ({ ...t, page: counts.slice(0, t.s).reduce((a, b) => a + b, 0) + 1 }));
   const hasToc = toc.length > 1;
   // 펼친 면에서 마지막으로 시작한 절을 지금 읽는 곳으로 본다
@@ -793,6 +852,12 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
               <button type="button" className={styles.ribbon} onClick={close}>
                 덮기
               </button>
+              {/* 쪽 안의 버튼은 그림이라, 키보드와 화면 낭독기는 이 버튼을 쓴다 */}
+              {next && (
+                <button type="button" className={styles.nextKey} onClick={readNext}>
+                  다음 이야기: {next.title}
+                </button>
+              )}
               {hasToc && (
                 <button type="button" className={`${styles.ribbon} ${styles.tocRibbon}`} onClick={() => setPopup({ toc: true })}>
                   차례
@@ -821,6 +886,11 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
                     </li>
                   ))}
                 </ol>
+                {next && (
+                  <button type="button" className={styles.tocNext} onClick={readNext}>
+                    다음 이야기: {next.title} <i>›</i>
+                  </button>
+                )}
                 <button type="button" className={styles.popClose} onClick={() => setPopup(null)}>
                   닫기
                 </button>

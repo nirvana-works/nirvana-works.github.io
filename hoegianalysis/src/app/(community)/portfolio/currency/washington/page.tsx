@@ -1,7 +1,7 @@
 import { Gowun_Batang } from 'next/font/google';
 import { BookReader } from '@/components/community/book/BookReader';
 import { WASHINGTON_NOTES, WASHINGTON_SECTIONS } from '@/components/community/currency/washington';
-import { CURRENCY_SERIES } from '@/components/community/currencySeries';
+import { CURRENCY_SERIES, nextEpisode } from '@/components/community/currencySeries';
 import CurrencySeriesPage from '../page';
 
 const book = Gowun_Batang({ weight: ['400', '700'], subsets: ['latin'], variable: '--font-book' });
@@ -21,6 +21,7 @@ export default function CurrencyWashingtonPage() {
         sections={WASHINGTON_SECTIONS}
         notes={WASHINGTON_NOTES}
         closeHref={CURRENCY_SERIES.href}
+        next={nextEpisode('washington')}
       />
     </div>
   );
