@@ -17,7 +17,7 @@ export type Figure = {
   wide?: boolean; // 도표처럼 글씨를 읽어야 하는 그림. 쪽 여백까지 써서 크게 싣고, 세로로 길면 한 쪽을 통째로 쓴다
   reserve?: number; // 같은 쪽에 남겨 둘 줄 수 (설명, 제목 자리)
 };
-export type Block = { t: 'p'; text: string; keep?: boolean } | { t: 'h'; text: string } | Figure;
+export type Block = { t: 'p'; text: string; keep?: boolean; quote?: boolean } | { t: 'h'; text: string } | Figure;
 type Credit = { name: string; credit: string; urls: string[] };
 type Props = {
   series: string;
@@ -498,7 +498,7 @@ export function BookReader({ series, title, heading, subtitle, sections, notes =
         </h3>
       );
     return (
-      <p key={b.text} className={b.keep ? styles.keep : undefined}>
+      <p key={b.text} className={b.quote ? styles.quote : b.keep ? styles.keep : undefined}>
         {inline(b.text)}
       </p>
     );

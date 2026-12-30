@@ -151,6 +151,12 @@
   margin: 0;
   text-indent: 1em;
 }
+.flow .quote {
+  /* 다른 책에서 옮긴 글: 왼쪽 줄과 들여쓰기로 본문과 구분한다 */
+  padding-left: 1.1em;
+  border-left: 2px solid rgb(58 40 20 / 0.28);
+  color: var(--ink-soft);
+}
 .opener {
   height: calc(var(--lh) * 5);
   break-inside: avoid;

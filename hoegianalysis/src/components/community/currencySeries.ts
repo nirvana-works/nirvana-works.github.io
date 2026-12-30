@@ -6,5 +6,6 @@ export const CURRENCY_SERIES = {
   episodes: [
     { slug: 'intro', title: '서론', date: '2026년 12월 25일' },
     { slug: 'franklin', title: '1장 벤저민 프랭클린: 100달러의 얼굴은 왜 대통령이 아닐까', date: '2026년 12월 25일' },
+    { slug: 'washington', title: '2장 조지 워싱턴: 1달러의 얼굴은 왜 권력을 내려놓았을까', date: '2026년 12월 30일' },
   ],
 };
