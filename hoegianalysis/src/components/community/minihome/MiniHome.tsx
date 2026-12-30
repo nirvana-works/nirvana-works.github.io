@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { call } from './api';
 import { playBgm, tuneSeconds } from './bgm';
 import { MOODS, SKINS, TEXT_LIMITS, TUNE_NAMES, WALLS, type Home, type SkinId } from './homes';
+import { FacePane } from './FacePane';
 import { MiniRoom, PersonPicture } from './MiniRoom';
 import { PhotoAlbum } from './PhotoAlbum';
 import { ProfilePane } from './ProfilePane';
@@ -16,7 +17,7 @@ const TABS = [
   { id: 'photos', label: '사진첩', color: '#fae0b4' },
   { id: 'guestbook', label: '방명록', color: '#dcd5ef' },
 ] as const;
-type Tab = (typeof TABS)[number]['id'] | 'ilchon'; // 일촌 화면은 왼쪽 버튼으로만 연다
+type Tab = (typeof TABS)[number]['id'] | 'ilchon' | 'face'; // 일촌과 프로필 사진 화면은 왼쪽 버튼으로만 연다
 
 const ILCHON_BUTTON = { none: '일촌 맺기', sent: '일촌 신청함', received: '일촌 신청이 왔어요', ilchon: '일촌 ♥' } as const;
 const plain = 'rounded-[5px] border border-[#a3b1bb] bg-white font-bold hover:bg-[#f4f6f7]';
@@ -37,16 +38,18 @@ const Rings = ({ className }: { className: string }) => (
 
 type Props = {
   home: Home;
-  resting: boolean; // 꾸미는 동안에는 뒤에서 움직이지 않는다
-  onSurf: (() => void) | null;
+  neighbors: Home[]; // 파도타기로 갈 수 있는 집
+  homeward: React.ReactNode; // 내 자리로 돌아가는 버튼
+  requests: React.ReactNode; // 받은 일촌 신청
+  onClose: () => void;
   onEdit: () => void;
   onVisit: (unit: number) => void; // 다른 집으로 가기
   onIlchonChanged: () => void;
   onChanged: (home: Home) => void; // 기분이나 생각을 바꿨을 때
 };
 
-// 그 시절 미니홈피: 스프링 다이어리를 펼친 모양. 내용만큼 길어진다. 왼쪽 프로필, 오른쪽 본문, 오른쪽 끝에 견출지 탭
-export function MiniHome({ home, resting, onSurf, onEdit, onVisit, onIlchonChanged, onChanged }: Props) {
+// 그 시절 미니홈피: 스프링 다이어리를 펼친 모양. 창은 화면 안에 들어오고, 넘치는 내용만 속지 안에서 넘긴다. 왼쪽 프로필, 오른쪽 본문, 오른쪽 끝에 견출지 탭
+export function MiniHome({ home, neighbors, homeward, requests, onClose, onEdit, onVisit, onIlchonChanged, onChanged }: Props) {
   const [tab, setTab] = useState<Tab>('home');
   const [writing, setWriting] = useState(false); // 프로필 적는 중
   const [saying, setSaying] = useState(false);
@@ -82,7 +85,8 @@ export function MiniHome({ home, resting, onSurf, onEdit, onVisit, onIlchonChang
 
   const relation = social?.relation;
   const ilchonLabel = relation && relation.state !== 'self' && relation.state !== 'unavailable' ? ILCHON_BUTTON[relation.state] : null;
-  const neighbors = social?.ilchons.filter((i) => i.unit !== null) ?? [];
+  const ilchons = social?.ilchons.filter((i) => i.unit !== null && neighbors.some((h) => h.unit === i.unit)) ?? [];
+  const others = neighbors.filter((h) => !ilchons.some((i) => i.unit === h.unit));
   const loading = loadError ? (
     <div className="py-6 text-center">
       <p role="alert" className="font-bold text-seal">
@@ -134,15 +138,19 @@ export function MiniHome({ home, resting, onSurf, onEdit, onVisit, onIlchonChang
   );
 
   return (
-    <div className="mh-window flex flex-col font-sign sm:min-h-[640px]" style={skinVars(s.skin)}>
-      <div className="flex h-11 shrink-0 items-center gap-3 px-4 sm:h-[60px]">
+    <div className="mh-window flex h-[min(96dvh,800px)] flex-col font-sign sm:h-[min(94dvh,800px)]" style={skinVars(s.skin)}>
+      <div className="flex h-11 shrink-0 items-center gap-2 pl-4 sm:h-[60px] sm:gap-3 sm:pr-2">
         <p className="min-w-0 flex-1 truncate text-[13px] font-bold text-[#4d5d69]">
           {home.owner}님의 미니홈피
         </p>
+        {homeward}
         {player('hidden h-11 w-[280px] sm:flex')}
+        <button type="button" onClick={onClose} aria-label="닫기" className="grid h-11 w-11 shrink-0 place-items-center text-[17px] font-bold text-[#5b6b77] hover:text-ink">
+          ✕
+        </button>
       </div>
 
-      {player('mx-3 mb-3 flex h-12 shrink-0 sm:hidden')}
+      {player('mx-3 mb-2.5 flex h-11 shrink-0 sm:hidden')}
       <div className="flex min-h-0 flex-1 pb-2.5 pl-3 sm:pb-4 sm:pl-5">
         <div className="mh-cover flex min-w-0 flex-1 p-2.5 pl-3 sm:p-3">
           <Rings className="-left-[9px] top-[12%] w-[26px] sm:hidden" />
@@ -161,10 +169,20 @@ export function MiniHome({ home, resting, onSurf, onEdit, onVisit, onIlchonChang
                   <div className="hidden border-b border-dotted border-[#93a4b0] pb-2 text-center sm:block">{counter}</div>
                   <Mood home={home} onChanged={onChanged} />
                   <div className="flex gap-3 sm:flex-1 sm:flex-col sm:gap-2.5">
-                    <div className="h-[104px] w-[104px] shrink-0 rounded-[6px] border border-[#a3b1bb] bg-white p-1 sm:h-auto sm:w-full">
-                      <div className="h-full rounded-[3px]" style={{ backgroundColor: WALLS[s.wall].wall }}>
-                        <PersonPicture look={s.person.look} bust className="h-full w-full" />
+                    <div className="relative h-[104px] w-[104px] shrink-0 rounded-[6px] border border-[#a3b1bb] bg-white p-1 sm:aspect-square sm:h-auto sm:w-full">
+                      <div className="h-full overflow-hidden rounded-[3px]" style={{ backgroundColor: WALLS[s.wall].wall }}>
+                        {home.face ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={`/api/minihome/face/${home.face}`} alt={`${home.owner} 프로필 사진`} className="h-full w-full object-cover" />
+                        ) : (
+                          <PersonPicture look={s.person.look} bust className="h-full w-full" />
+                        )}
                       </div>
+                      {home.mine && (
+                        <button type="button" onClick={() => setTab('face')} className="absolute inset-x-1 bottom-1 min-h-[36px] rounded-b-[3px] bg-[#2f3438]/70 text-[12px] font-bold text-white hover:bg-[#2f3438]/85">
+                          사진 바꾸기
+                        </button>
+                      )}
                     </div>
                     <div className="flex min-w-0 flex-1 flex-col gap-2">
                       {s.intro && <p className="break-words leading-relaxed text-[#444]">{s.intro}</p>}
@@ -186,23 +204,31 @@ export function MiniHome({ home, resting, onSurf, onEdit, onVisit, onIlchonChang
                           {ilchonLabel}
                         </button>
                       )}
-                      {(onSurf || neighbors.length > 0) && (
+                      {neighbors.length > 0 && (
                         <span className="relative block">
-                          <select
-                            aria-label="파도타기"
-                            value=""
-                            onChange={(e) => (e.target.value === 'any' ? onSurf?.() : onVisit(Number(e.target.value)))}
-                            className="h-10 w-full appearance-none rounded-[5px] border border-[#a3b1bb] bg-white pl-2.5 pr-9 text-[16px] sm:text-[13px]"
-                          >
+                          <select aria-label="파도타기" value="" onChange={(e) => onVisit(Number(e.target.value))} className="h-10 w-full appearance-none rounded-[5px] border border-[#a3b1bb] bg-white pl-2.5 pr-9 text-[16px] sm:text-[13px]">
                             <option value="" disabled>
                               파도타기
                             </option>
-                            {neighbors.map((i) => (
-                              <option key={i.unit} value={i.unit!}>
-                                {i.title} {i.nickname}
-                              </option>
-                            ))}
-                            {onSurf && <option value="any">아무 집이나 가기</option>}
+                            {ilchons.length > 0 && (
+                              <optgroup label="일촌">
+                                {ilchons.map((i) => (
+                                  <option key={i.unit} value={i.unit!}>
+                                    {i.title} {i.nickname}
+                                  </option>
+                                ))}
+                              </optgroup>
+                            )}
+                            {others.length > 0 && (
+                              <optgroup label="회기랩 친구들">
+                                {others.map((h) => (
+                                  <option key={h.unit} value={h.unit}>
+                                    {h.owner}
+                                    {h.mine ? ' (나)' : ''}
+                                  </option>
+                                ))}
+                              </optgroup>
+                            )}
                           </select>
                           <span aria-hidden className="mh-point pointer-events-none absolute inset-y-0 right-0 grid w-8 place-items-center !rounded-l-none text-[10px]">
                             ▼
@@ -222,8 +248,9 @@ export function MiniHome({ home, resting, onSurf, onEdit, onVisit, onIlchonChang
                   <h2 className="mb-2.5 hidden break-words text-[19px] font-bold sm:block">{s.title}</h2>
 
                   {tab === 'home' && (
-                    <div className="flex flex-col gap-3.5">
-                      <p className="flex flex-wrap items-center gap-x-1 rounded-[6px] bg-[#eef1f3] px-3 text-[#444]">
+                    <div className="flex flex-col gap-3 sm:gap-3.5">
+                      {requests}
+                      <p className="hidden flex-wrap items-center gap-x-1 rounded-[6px] bg-[#eef1f3] px-3 text-[#444] sm:flex">
                         <span className="mr-1">최근 게시물</span>
                         {[
                           { id: 'photos', label: '사진첩', count: social?.photos.length },
@@ -237,8 +264,8 @@ export function MiniHome({ home, resting, onSurf, onEdit, onVisit, onIlchonChang
 
                       {home.mine && <Thought home={home} onChanged={onChanged} />}
                       <div className="overflow-hidden rounded-[7px] border-[1.5px] border-[#a3b1bb] bg-[#fdf1da]">
-                        <button type="button" onClick={() => setSaying(true)} aria-label={`${home.owner}에게 말 걸기`} className="mx-auto block w-full max-w-[440px]">
-                          <MiniRoom alive={!resting} room={s} bubble={saying ? s.hello || '안녕!' : s.thought} id={`p-${home.unit}`} />
+                        <button type="button" onClick={() => setSaying(true)} aria-label={`${home.owner}에게 말 걸기`} className="mx-auto block w-full max-w-[min(440px,46dvh)]">
+                          <MiniRoom alive room={s} bubble={saying ? s.hello || '안녕!' : s.thought} id={`p-${home.unit}`} />
                         </button>
                         {home.mine && (
                           <p className="flex justify-end border-t border-[#c3ccd2] bg-[#f4f6f7]">
@@ -310,6 +337,13 @@ export function MiniHome({ home, resting, onSurf, onEdit, onVisit, onIlchonChang
                       ) : (
                         loading
                       )}
+                    </>
+                  )}
+
+                  {tab === 'face' && home.mine && (
+                    <>
+                      <Heading>프로필 사진</Heading>
+                      <FacePane home={home} onChanged={onChanged} onClose={() => setTab('home')} />
                     </>
                   )}
 

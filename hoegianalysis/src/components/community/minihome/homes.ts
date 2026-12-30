@@ -172,6 +172,7 @@ export type Home = {
   owner: string;
   mine: boolean;
   caretaker?: boolean;
+  face?: string | null; // 올린 프로필 사진의 번호. 없으면 캐릭터를 보여 준다
   settings: HomeSettings;
 };
 

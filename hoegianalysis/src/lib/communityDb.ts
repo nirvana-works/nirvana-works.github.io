@@ -6,7 +6,7 @@ let initPromise: Promise<void> | null = null;
 
 // 스키마(테이블·컬럼)를 바꿀 때마다 이 값을 바꿔 주세요. 같은 값이 이미 기록돼 있으면 서버가 새로 켜질 때
 // 수십 번의 테이블 확인을 건너뛰고 한 번만 확인한다 (원격 DB가 느릴 때 첫 방문이 오류 나던 문제를 줄이기 위해)
-const SCHEMA_VERSION = '2026-12-30-minihome-and-pigeon';
+const SCHEMA_VERSION = '2026-12-30-minihome-faces';
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -371,6 +371,14 @@ async function runInit(): Promise<void> {
     );
     CREATE INDEX IF NOT EXISTS idx_minihome_photos_member ON minihome_photos(member_id, created_at);
     CREATE INDEX IF NOT EXISTS idx_minihome_photos_bytes ON minihome_photos(bytes);
+
+    -- 미니홈피 프로필 사진: 회원 한 명에 한 장. id는 바꿀 때마다 새로 만든다
+    CREATE TABLE IF NOT EXISTS minihome_faces (
+      member_id TEXT PRIMARY KEY,
+      id TEXT NOT NULL UNIQUE,
+      data BLOB NOT NULL,
+      updated_at TEXT NOT NULL
+    );
 
     -- 기본 데이터를 넣었는지 같은 한 번짜리 기록
     CREATE TABLE IF NOT EXISTS community_meta (

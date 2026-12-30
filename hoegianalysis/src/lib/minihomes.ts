@@ -5,7 +5,7 @@ import type { Member } from './members';
 
 // 회원 미니홈피. 회원 한 명에 하나이고, 이름은 늘 지금 별명으로 보여 준다
 
-type Row = { member_id: string; unit: number; data: string; nickname: string };
+type Row = { member_id: string; unit: number; data: string; nickname: string; face: string | null };
 
 function toHome(row: Row, viewerId: string | null): Home {
   let raw: unknown = null;
@@ -19,6 +19,7 @@ function toHome(row: Row, viewerId: string | null): Home {
     unit: Number(row.unit),
     owner: row.nickname,
     mine: row.member_id === viewerId,
+    face: row.face,
     settings: parsed.ok ? parsed.value : starterSettings(Number(row.unit), row.nickname),
   };
 }
@@ -27,15 +28,15 @@ function toHome(row: Row, viewerId: string | null): Home {
 export async function listHomes(viewerId: string | null): Promise<Home[]> {
   await initCommunityDb();
   const r = await getDb().execute(
-    `SELECT h.member_id, h.unit, h.data, m.nickname FROM minihomes h
-     JOIN members m ON m.id = h.member_id WHERE m.status = 'active' ORDER BY h.unit`,
+    `SELECT h.member_id, h.unit, h.data, m.nickname, f.id AS face FROM minihomes h
+     JOIN members m ON m.id = h.member_id LEFT JOIN minihome_faces f ON f.member_id = h.member_id WHERE m.status = 'active' ORDER BY h.unit`,
   );
   return r.rows.map((row) => toHome(row as unknown as Row, viewerId));
 }
 
 export async function getMyHome(member: Member): Promise<Home | null> {
   await initCommunityDb();
-  const r = await getDb().execute({ sql: 'SELECT member_id, unit, data FROM minihomes WHERE member_id = ?', args: [member.id] });
+  const r = await getDb().execute({ sql: 'SELECT h.member_id, h.unit, h.data, f.id AS face FROM minihomes h LEFT JOIN minihome_faces f ON f.member_id = h.member_id WHERE h.member_id = ?', args: [member.id] });
   return r.rows[0] ? toHome({ ...(r.rows[0] as unknown as Row), nickname: member.nickname }, member.id) : null;
 }
 
@@ -63,12 +64,11 @@ export async function moveIn(member: Member, settings: HomeSettings): Promise<Re
 export async function redecorate(member: Member, settings: HomeSettings): Promise<Result> {
   await initCommunityDb();
   const r = await getDb().execute({
-    sql: 'UPDATE minihomes SET data = ?, updated_at = ? WHERE member_id = ? RETURNING unit',
+    sql: 'UPDATE minihomes SET data = ?, updated_at = ? WHERE member_id = ?',
     args: [JSON.stringify(settings), new Date().toISOString(), member.id],
   });
-  const row = r.rows[0];
-  if (!row) return { ok: false, error: '아직 미니홈피가 없어요.', status: 404 };
-  return { ok: true, home: { unit: Number(row.unit), owner: member.nickname, mine: true, settings } };
+  const home = r.rowsAffected > 0 ? await getMyHome(member) : null;
+  return home ? { ok: true, home } : { ok: false, error: '아직 미니홈피가 없어요.', status: 404 };
 }
 
 export async function moveOut(member: Member): Promise<void> {
@@ -78,6 +78,7 @@ export async function moveOut(member: Member): Promise<void> {
     [
       { sql: 'DELETE FROM minihomes WHERE member_id = ?', args: [member.id] },
       { sql: 'DELETE FROM minihome_photos WHERE member_id = ?', args: [member.id] },
+      { sql: 'DELETE FROM minihome_faces WHERE member_id = ?', args: [member.id] },
       { sql: 'DELETE FROM minihome_posts WHERE home_id = ?', args: [member.id] },
       { sql: 'DELETE FROM minihome_visits WHERE home_id = ?', args: [member.id] },
     ],

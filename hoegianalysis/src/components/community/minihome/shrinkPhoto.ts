@@ -1,4 +1,4 @@
-import { PHOTO_LIMITS } from './social';
+import { FACE_LIMITS, PHOTO_LIMITS } from './social';
 
 // 고른 사진을 기기 안에서 줄인다. 새로 그린 그림이라 원본에 있던 촬영 위치 같은 정보는 남지 않는다
 export type Shrunk = { full: Blob; thumb: Blob };
@@ -16,7 +16,7 @@ async function fit(canvas: HTMLCanvasElement, maxBytes: number): Promise<Blob> {
   throw new Error('사진을 충분히 줄이지 못했어요. 다른 사진으로 올려 주세요.');
 }
 
-function draw(img: HTMLImageElement, w: number, h: number, sx: number, sy: number, sw: number, sh: number): HTMLCanvasElement {
+function draw(img: HTMLImageElement | HTMLCanvasElement, w: number, h: number, sx: number, sy: number, sw: number, sh: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
@@ -29,7 +29,7 @@ function draw(img: HTMLImageElement, w: number, h: number, sx: number, sy: numbe
   return canvas;
 }
 
-export async function shrinkPhoto(file: File): Promise<Shrunk> {
+async function withImage<T>(file: File, use: (img: HTMLImageElement) => T | Promise<T>): Promise<T> {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
@@ -39,14 +39,30 @@ export async function shrinkPhoto(file: File): Promise<Shrunk> {
     } catch {
       throw new Error(`${file.name}: 열 수 없는 형식이에요. JPG나 PNG로 올려 주세요.`);
     }
-    const { naturalWidth: w, naturalHeight: h } = img;
-    const scale = Math.min(1, PHOTO_LIMITS.fullPx / Math.max(w, h));
-    const full = await fit(draw(img, Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)), 0, 0, w, h), PHOTO_LIMITS.fullBytes);
-    const side = Math.min(w, h);
-    const t = PHOTO_LIMITS.thumbPx;
-    const thumb = await fit(draw(img, t, t, (w - side) / 2, (h - side) / 2, side, side), PHOTO_LIMITS.thumbBytes);
-    return { full, thumb };
+    return await use(img);
   } finally {
     URL.revokeObjectURL(url);
   }
 }
+
+// 비율은 그대로, 긴 변이 max를 넘지 않게
+function within(img: HTMLImageElement, max: number): HTMLCanvasElement {
+  const { naturalWidth: w, naturalHeight: h } = img;
+  const scale = Math.min(1, max / Math.max(w, h));
+  return draw(img, Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)), 0, 0, w, h);
+}
+
+export const shrinkPhoto = (file: File): Promise<Shrunk> =>
+  withImage(file, async (img) => {
+    const full = await fit(within(img, PHOTO_LIMITS.fullPx), PHOTO_LIMITS.fullBytes);
+    const { naturalWidth: w, naturalHeight: h } = img;
+    const side = Math.min(w, h);
+    const t = PHOTO_LIMITS.thumbPx;
+    const thumb = await fit(draw(img, t, t, (w - side) / 2, (h - side) / 2, side, side), PHOTO_LIMITS.thumbBytes);
+    return { full, thumb };
+  });
+
+// 프로필 사진: 먼저 다루기 가벼운 크기로 열고, 고른 자리만 잘라 낸다. 4배까지 확대해도 흐려지지 않을 만큼은 남긴다
+export const loadFace = (file: File): Promise<HTMLCanvasElement> => withImage(file, (img) => within(img, 2000));
+export const cropFace = (photo: HTMLCanvasElement, x: number, y: number, side: number): Promise<Blob> =>
+  fit(draw(photo, FACE_LIMITS.px, FACE_LIMITS.px, x, y, side, side), FACE_LIMITS.bytes);

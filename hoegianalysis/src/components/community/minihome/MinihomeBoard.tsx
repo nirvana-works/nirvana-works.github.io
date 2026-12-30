@@ -7,30 +7,29 @@ import { stickerButtonClass } from '../formStyles';
 import { HomeEditor } from './HomeEditor';
 import { CARETAKER, starterSettings, type Home } from './homes';
 import { MiniHome } from './MiniHome';
-import { MiniRoom } from './MiniRoom';
 import { RequestCard } from './SocialParts';
 import type { IlchonRequest } from './social';
 
-// 들어오면 바로 내 미니홈피가 펼쳐지고, 아직 없으면 만들기가 나온다. 친구 집은 아래 카드나 파도타기로 간다.
+// 들어오면 내 미니홈피가 팝업으로 바로 열리고, 아직 없으면 만들기가 열린다. 친구 집은 팝업 안의 파도타기로 간다.
 // nickname은 로그인한 회원의 별명 (로그인하지 않았으면 null)
 export function MinihomeBoard({ initialHomes, nickname, requests }: { initialHomes: Home[]; nickname: string | null; requests: IlchonRequest[] }) {
   const router = useRouter();
   const [members, setMembers] = useState(initialHomes);
+  const [open, setOpen] = useState(true);
   const [visiting, setVisiting] = useState<number | null>(null); // 놀러 간 집. null이면 내 자리
   const [editing, setEditing] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const topRef = useRef<HTMLDivElement>(null);
   const dirtyRef = useRef(false);
 
   useEffect(() => setMembers(initialHomes), [initialHomes]);
   useEffect(() => {
-    if (editing && !dialogRef.current?.open) dialogRef.current?.showModal();
-  }, [editing]);
+    if (open && !dialogRef.current?.open) dialogRef.current?.showModal();
+  }, [open]);
 
   const homes = [CARETAKER, ...members];
   const mine = members.find((h) => h.mine);
   const shown = homes.find((h) => h.unit === visiting) ?? mine ?? (nickname === null ? CARETAKER : undefined);
-  const others = homes.filter((h) => h.unit !== shown?.unit && !h.mine);
+  const making = !shown || (editing && !!mine); // 만들기나 꾸미기 화면
 
   // 꾸미거나 만들던 내용이 있으면 한 번 묻는다
   function canLeave(): boolean {
@@ -39,114 +38,93 @@ export function MinihomeBoard({ initialHomes, nickname, requests }: { initialHom
     return true;
   }
 
-  function closeEditor() {
-    dirtyRef.current = false;
+  // 닫기 이벤트는 늦게 올 수 있어 상태도 바로 비운다
+  function close() {
     dialogRef.current?.close();
+    setOpen(false);
     setEditing(false);
-  }
-
-  function go(unit: number | null) {
-    if (!canLeave()) return;
-    setVisiting(unit);
-    topRef.current?.scrollIntoView({ block: 'start' });
-  }
-
-  function saved(home: Home) {
-    closeEditor();
-    setMembers((list) => [...list.filter((h) => !h.mine), home].sort((a, b) => a.unit - b.unit));
     setVisiting(null);
-    topRef.current?.scrollIntoView({ block: 'start' });
-    router.refresh();
   }
 
-  const isGuest = shown && !shown.mine;
+  // 꾸미던 중이면 미니홈피로 돌아가고, 아니면 팝업을 닫는다
+  function back() {
+    if (!canLeave()) return;
+    if (editing) setEditing(false);
+    else close();
+  }
 
   return (
-    <div className="flex flex-col gap-8">
-      {requests.length > 0 && (
-        <ul aria-label="받은 일촌 신청" className="flex flex-col gap-2">
-          {requests.map((r) => (
-            <RequestCard key={r.id} {...r} onDone={() => router.refresh()} />
-          ))}
-        </ul>
-      )}
-
-      {/* 다이어리는 본문 폭보다 넓게 펼친다 */}
-      <div ref={topRef} className="relative left-1/2 w-[min(940px,calc(100vw-32px))] -translate-x-1/2 scroll-mt-3">
-        {isGuest && (
-          <div className="mb-3 flex justify-end">
-            {nickname === null ? (
-              <Link href="/login?next=/minihome" className={stickerButtonClass}>
-                로그인
-              </Link>
-            ) : (
-              <button type="button" className={stickerButtonClass} onClick={() => go(null)}>
-                {mine ? '내 미니홈피로' : '내 미니홈피 만들기'}
-              </button>
-            )}
-          </div>
-        )}
-        {shown ? (
-          <MiniHome
-            key={shown.unit}
-            home={shown}
-            resting={editing}
-            onEdit={() => setEditing(true)}
-            onVisit={(unit) => homes.some((h) => h.unit === unit) && go(unit === mine?.unit ? null : unit)}
-            onIlchonChanged={() => router.refresh()}
-            onChanged={(home) => setMembers((list) => list.map((h) => (h.mine ? home : h)))}
-            onSurf={others.length > 0 ? () => go(others[Math.floor(Math.random() * others.length)].unit) : null}
-          />
-        ) : (
-          <div className="mx-auto max-w-[560px]">
-            <HomeEditor isNew initial={starterSettings(members.length, nickname!)} onDirty={(d) => (dirtyRef.current = d)} onSaved={saved} />
-          </div>
-        )}
-      </div>
-
-      {others.length > 0 && (
-        <section aria-label="친구들 미니홈피">
-          <h2 className="mb-3 text-[18px] font-bold">친구들 미니홈피</h2>
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {others.map((h) => (
-              <li key={h.unit}>
-                <button type="button" onClick={() => go(h.unit)} className="block w-full overflow-hidden rounded-[10px] border-[1.5px] border-[#93a4b0] bg-white text-left font-sign text-[#2f3438] hover:brightness-[1.03] active:translate-y-[2px]">
-                  <MiniRoom alive={!editing} room={h.settings} bubble={h.settings.thought} small id={`m-${h.unit}`} />
-                  <span className="block border-t border-[#c3ccd2] px-3 py-2">
-                    <span className="block truncate text-[14px] font-bold">{h.settings.title}</span>
-                    <span className="block truncate text-[13px] text-[#555]">{h.owner}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+    <div className="flex flex-col items-center py-10">
+      <button type="button" aria-haspopup="dialog" className={stickerButtonClass} onClick={() => setOpen(true)}>
+        {mine ? '내 미니홈피 열기' : nickname === null ? '미니홈피 구경하기' : '내 미니홈피 만들기'}
+      </button>
 
       <dialog
         ref={dialogRef}
-        aria-label="미니룸 꾸미기"
+        aria-label={!shown ? '내 미니홈피 만들기' : making ? '미니룸 꾸미기' : `${shown.owner}님의 미니홈피`}
         onCancel={(e) => {
           e.preventDefault();
-          if (canLeave()) closeEditor();
+          back();
         }}
-        onClose={() => !dialogRef.current?.open && setEditing(false)}
-        className="m-auto w-[calc(100vw-16px)] max-w-[560px] overflow-visible bg-transparent p-0 text-ink backdrop:bg-black/50"
+        onClose={() => !dialogRef.current?.open && setOpen(false)}
+        onClick={(e) => e.target === e.currentTarget && !making && close()}
+        className={`m-auto w-[calc(100vw-16px)] overflow-visible bg-transparent p-0 text-ink backdrop:bg-black/50 ${making ? 'max-w-[560px]' : 'max-w-[940px]'}`}
       >
-        {editing && mine && (
-          <HomeEditor
-            isNew={false}
-            initial={mine.settings}
-            onDirty={(d) => (dirtyRef.current = d)}
-            onCancel={() => canLeave() && closeEditor()}
-            onSaved={saved}
-            onMovedOut={() => {
-              closeEditor();
-              setMembers((list) => list.filter((h) => !h.mine));
-              router.refresh();
-            }}
-          />
-        )}
+        {open &&
+          (making || !shown ? (
+            <HomeEditor
+              key={mine ? 'edit' : 'new'}
+              isNew={!mine}
+              initial={mine?.settings ?? starterSettings(members.length, nickname!)}
+              onDirty={(d) => (dirtyRef.current = d)}
+              onCancel={back}
+              onSaved={(home) => {
+                dirtyRef.current = false;
+                setMembers((list) => [...list.filter((h) => !h.mine), home].sort((a, b) => a.unit - b.unit));
+                setVisiting(null);
+                setEditing(false);
+                router.refresh();
+              }}
+              onMovedOut={() => {
+                dirtyRef.current = false;
+                setMembers((list) => list.filter((h) => !h.mine));
+                close();
+                router.refresh();
+              }}
+            />
+          ) : (
+            <MiniHome
+              key={shown.unit}
+              home={shown}
+              neighbors={homes.filter((h) => h.unit !== shown.unit)}
+              onClose={close}
+              onEdit={() => setEditing(true)}
+              onVisit={(unit) => homes.some((h) => h.unit === unit) && setVisiting(unit === mine?.unit ? null : unit)}
+              onIlchonChanged={() => router.refresh()}
+              onChanged={(home) => setMembers((list) => list.map((h) => (h.mine ? home : h)))}
+              // 놀러 간 집에서 내 자리로 돌아오는 버튼
+              homeward={
+                shown.mine ? null : nickname === null ? (
+                  <Link href="/login?next=/minihome" className="mh-point grid min-h-[40px] shrink-0 place-items-center px-3 text-[13px]">
+                    로그인
+                  </Link>
+                ) : (
+                  <button type="button" onClick={() => setVisiting(null)} className="mh-point min-h-[40px] shrink-0 px-3 text-[13px]">
+                    {mine ? '내 미니홈피' : '만들기'}
+                  </button>
+                )
+              }
+              requests={
+                shown.mine && requests.length > 0 ? (
+                  <ul aria-label="받은 일촌 신청" className="flex flex-col gap-2">
+                    {requests.map((r) => (
+                      <RequestCard key={r.id} {...r} onDone={() => router.refresh()} />
+                    ))}
+                  </ul>
+                ) : null
+              }
+            />
+          ))}
       </dialog>
     </div>
   );

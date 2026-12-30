@@ -2,6 +2,8 @@
 export const SOCIAL_LIMITS = { comment: 40, guest: 200, title: 10 } as const;
 // 사진첩 제한. 큰 사진은 폰에서 긴 변 1280px, 작은 사진은 320px 정사각형으로 줄여 보낸다
 export const PHOTO_LIMITS = { perMember: 50, caption: 60, fullPx: 1280, thumbPx: 320, fullBytes: 600_000, thumbBytes: 80_000 } as const;
+// 프로필 사진은 480px 정사각형 한 장
+export const FACE_LIMITS = { px: 480, bytes: 120_000 } as const;
 export type Photo = { id: string; caption: string; createdAt: string; canDelete: boolean };
 export const photoUrl = (id: string, size: 'thumb' | 'full') => `/api/minihome/photos/${id}?size=${size}`;
 
