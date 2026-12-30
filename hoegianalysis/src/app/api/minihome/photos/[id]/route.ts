@@ -1,9 +1,9 @@
-// GET 사진 보기(회원만, ?size=thumb|full), DELETE 지우기(주인·운영자)
+// GET 사진 보기(회원만, ?size=thumb|full), PATCH 퍼가기 허용 바꾸기(주인), DELETE 지우기(주인·운영자)
 import { NextResponse } from 'next/server';
 import { isAdmin } from '@/lib/adminAuth';
 import { getMember } from '@/lib/members';
-import { crashed, reply } from '@/lib/minihomeApi';
-import { deletePhoto, getPhoto } from '@/lib/minihomePhotos';
+import { asMember, crashed, reply } from '@/lib/minihomeApi';
+import { allowScrap, deletePhoto, getPhoto } from '@/lib/minihomePhotos';
 import { getViewer } from '@/lib/minihomeSocial';
 
 export const dynamic = 'force-dynamic';
@@ -23,6 +23,10 @@ export async function GET(request: Request, { params }: Ctx) {
   } catch (error) {
     return crashed('GET /api/minihome/photos/[id]', error);
   }
+}
+
+export async function PATCH(request: Request, { params }: Ctx) {
+  return asMember('PATCH /api/minihome/photos/[id]', async (member) => allowScrap(params.id, member, await request.json().catch(() => null)));
 }
 
 export async function DELETE(_: Request, { params }: Ctx) {

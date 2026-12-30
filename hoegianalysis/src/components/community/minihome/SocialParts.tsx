@@ -2,19 +2,19 @@
 
 import { useState } from 'react';
 import { call } from './api';
-import { SOCIAL_LIMITS, type Post, type PostKind, type Relation } from './social';
+import { SOCIAL_LIMITS, type Post, type PostKind, type Relation, type Reply } from './social';
 
-const small = 'min-h-[44px] rounded-[5px] border border-[#a3b1bb] bg-[#f4f6f7] px-3 text-[13px] font-bold hover:bg-white disabled:opacity-50';
+export const small = 'min-h-[44px] rounded-[5px] border border-[#a3b1bb] bg-[#f4f6f7] px-3 text-[13px] font-bold hover:bg-white disabled:opacity-50';
 const solid = 'min-h-[44px] rounded-[5px] px-4 text-[13px] font-bold text-white disabled:opacity-50';
-const input = 'w-full rounded-[5px] border border-[#a3b1bb] bg-white px-2.5 text-[16px] placeholder:text-[#6b6b6b]';
+export const input = 'w-full rounded-[5px] border border-[#a3b1bb] bg-white px-2.5 text-[16px] placeholder:text-[#6b6b6b]';
 
-function when(iso: string): string {
+export function when(iso: string): string {
   const d = new Date(iso);
   const opt = { timeZone: 'Asia/Seoul' } as const;
   return `${d.toLocaleDateString('ko-KR', { ...opt, month: '2-digit', day: '2-digit' })} ${d.toLocaleTimeString('ko-KR', { ...opt, hour: '2-digit', minute: '2-digit', hour12: false })}`;
 }
 
-const Alert = ({ children }: { children: string }) =>
+export const Alert = ({ children }: { children: string }) =>
   children ? (
     <p role="alert" className="mt-1.5 font-bold text-seal">
       {children}
@@ -22,7 +22,7 @@ const Alert = ({ children }: { children: string }) =>
   ) : null;
 
 // 보내는 동안 버튼을 막고 오류 문장을 보관한다
-function useAction() {
+export function useAction() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function run(job: () => Promise<unknown>): Promise<boolean> {
@@ -93,7 +93,68 @@ export function PostForm({ unit, kind, accent, onDone }: { unit: number; kind: P
   );
 }
 
-export function PostList({ posts, kind, accent, onDone }: { posts: Post[]; kind: PostKind; accent: string; onDone: () => Promise<void> }) {
+// 글 하나에 달린 댓글과 댓글 쓰기 (방명록·일기장·게시판)
+export function Replies({ postId, replies, canWrite, accent, onDone }: { postId: string; replies: Reply[]; canWrite: boolean; accent: string; onDone: () => Promise<void> }) {
+  const [writing, setWriting] = useState(false);
+  const [body, setBody] = useState('');
+  const { busy, error, run } = useAction();
+  if (replies.length === 0 && !canWrite) return null;
+
+  async function remove(r: Reply) {
+    if (!window.confirm('이 댓글을 지울까요? 되돌릴 수 없어요.')) return;
+    if (await run(() => call(`/replies/${r.id}`, 'DELETE'))) await onDone();
+  }
+
+  return (
+    <div className="border-t border-dotted border-[#b4bfc6] bg-[#f7f9fa] px-2.5 py-1">
+      {replies.length > 0 && (
+        <ul aria-label="댓글">
+          {replies.map((r) => (
+            <li key={r.id} className="flex items-start gap-1">
+              <p className="min-w-0 flex-1 break-words py-1.5 leading-relaxed">
+                <span aria-hidden className="text-[#66717a]">└ </span>
+                <b style={{ color: accent }}>{r.author}</b> {r.body} <span className="whitespace-nowrap text-[12px] text-[#66717a]">({when(r.createdAt)})</span>
+              </p>
+              {r.canDelete && (
+                <button type="button" disabled={busy} onClick={() => remove(r)} aria-label={`${r.author}의 댓글 지우기`} className="grid h-8 w-8 shrink-0 place-items-center text-[14px] text-[#555] hover:text-seal">
+                  ✕
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {canWrite &&
+        (writing ? (
+          <form
+            className="flex gap-1.5 py-1.5"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!body.trim()) return;
+              if (!(await run(() => call('/replies', 'POST', { postId, body })))) return;
+              setBody('');
+              setWriting(false);
+              await onDone();
+            }}
+          >
+            <input autoFocus aria-label="댓글" value={body} maxLength={SOCIAL_LIMITS.reply} onChange={(e) => setBody(e.target.value)} placeholder="댓글 쓰기" className={`${input} h-11 min-w-0 flex-1`} />
+            <button type="submit" disabled={busy || !body.trim()} className="mh-point min-h-[44px] shrink-0 px-4 text-[13px]">
+              등록
+            </button>
+          </form>
+        ) : (
+          <button type="button" onClick={() => setWriting(true)} className="min-h-[36px] text-[12px] font-bold text-[#4d5d69] hover:underline">
+            댓글 달기
+          </button>
+        ))}
+      <Alert>{error}</Alert>
+    </div>
+  );
+}
+
+type ListProps = { posts: Post[]; kind: PostKind; canReply?: boolean; accent: string; onDone: () => Promise<void> };
+
+export function PostList({ posts, kind, canReply = false, accent, onDone }: ListProps) {
   const { busy, error, run } = useAction();
 
   async function remove(post: Post) {
@@ -140,6 +201,7 @@ export function PostList({ posts, kind, accent, onDone }: { posts: Post[]; kind:
                 {p.secret && <b style={{ color: accent }}>🔒 비밀이야{p.body !== null && ' '}</b>}
                 {p.body}
               </p>
+              <Replies postId={p.id} replies={p.replies} canWrite={canReply && p.body !== null} accent={accent} onDone={onDone} />
             </li>
           ),
         )}

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { call } from './api';
 import { playBgm, tuneSeconds } from './bgm';
 import { MOODS, SKINS, TEXT_LIMITS, TUNE_NAMES, WALLS, type Home, type SkinId } from './homes';
+import { EntryBoard } from './EntryBoard';
 import { FacePane } from './FacePane';
 import { MiniRoom, PersonPicture } from './MiniRoom';
 import { PhotoAlbum } from './PhotoAlbum';
@@ -14,7 +15,9 @@ import type { HomeSocial } from './social';
 const TABS = [
   { id: 'home', label: '홈', color: '#fff' },
   { id: 'profile', label: '프로필', color: '#cfe3ec' },
+  { id: 'diary', label: '일기장', color: '#f6cfd3' },
   { id: 'photos', label: '사진첩', color: '#fae0b4' },
+  { id: 'board', label: '게시판', color: '#cfe6cf' },
   { id: 'guestbook', label: '방명록', color: '#dcd5ef' },
 ] as const;
 type Tab = (typeof TABS)[number]['id'] | 'ilchon' | 'face'; // 일촌과 프로필 사진 화면은 왼쪽 버튼으로만 연다
@@ -253,7 +256,9 @@ export function MiniHome({ home, neighbors, homeward, requests, onClose, onEdit,
                       <p className="hidden flex-wrap items-center gap-x-1 rounded-[6px] bg-[#eef1f3] px-3 text-[#444] sm:flex">
                         <span className="mr-1">최근 게시물</span>
                         {[
+                          { id: 'diary', label: '일기장', count: social?.entries.diary },
                           { id: 'photos', label: '사진첩', count: social?.photos.length },
+                          { id: 'board', label: '게시판', count: social?.entries.board },
                           { id: 'guestbook', label: '방명록', count: social?.guestbook.length },
                         ].map((c) => (
                           <button key={c.id} type="button" onClick={() => setTab(c.id as Tab)} className="min-h-[40px] px-1.5 hover:underline">
@@ -322,7 +327,14 @@ export function MiniHome({ home, neighbors, homeward, requests, onClose, onEdit,
                   {tab === 'photos' && (
                     <>
                       <Heading>사진첩</Heading>
-                      {social ? <PhotoAlbum photos={social.photos} mine={home.mine} accent={accent} onDone={reload} /> : loading}
+                      {social ? <PhotoAlbum photos={social.photos} mine={home.mine} accent={accent} onDone={reload} onVisit={onVisit} /> : loading}
+                    </>
+                  )}
+
+                  {(tab === 'diary' || tab === 'board') && (
+                    <>
+                      <Heading>{tab === 'diary' ? '일기장' : '게시판'}</Heading>
+                      <EntryBoard key={tab} unit={home.unit} kind={tab} mine={home.mine} canWrite={social?.canWrite ?? false} accent={accent} onChanged={reload} />
                     </>
                   )}
 
@@ -332,7 +344,7 @@ export function MiniHome({ home, neighbors, homeward, requests, onClose, onEdit,
                       {social ? (
                         <>
                           {social.canWrite && <PostForm unit={home.unit} kind="guest" accent={accent} onDone={reload} />}
-                          <PostList posts={social.guestbook} kind="guest" accent={accent} onDone={reload} />
+                          <PostList posts={social.guestbook} kind="guest" canReply={social.canWrite} accent={accent} onDone={reload} />
                         </>
                       ) : (
                         loading
@@ -378,7 +390,7 @@ export function MiniHome({ home, neighbors, homeward, requests, onClose, onEdit,
                 type="button"
                 aria-current={on ? 'page' : undefined}
                 onClick={() => setTab(t.id)}
-                className={`flex min-h-[70px] items-center justify-center rounded-r-[9px] border-[1.5px] border-l-0 border-[#93a4b0] text-[13px] font-bold ${on ? '' : 'ml-1.5'}`}
+                className={`flex max-h-[76px] min-h-[52px] flex-1 items-center justify-center rounded-r-[9px] border-[1.5px] border-l-0 border-[#93a4b0] text-[13px] font-bold ${on ? '' : 'ml-1.5'}`}
                 style={{ backgroundColor: on ? '#fff' : t.color === '#fff' ? '#eef1f3' : t.color }}
               >
                 <span className="mh-tab">{t.label}</span>

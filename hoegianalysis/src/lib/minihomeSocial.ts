@@ -6,6 +6,7 @@ import { initCommunityDb } from './communityDb';
 import { getDb } from './db';
 import { getMember, type Member } from './members';
 import { listPhotos } from './minihomePhotos';
+import { repliesFor, VISIBLE, visibleArgs } from './minihomeReplies';
 
 // 미니홈피에서 서로 노는 기능: 방문자 수, 일촌, 일촌평, 방명록
 
@@ -17,11 +18,11 @@ type Fail = { ok: false; error: string; status: number };
 type Done = { ok: true } | Fail;
 const fail = (error: string, status: number): Fail => ({ ok: false, error, status });
 
-const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
+export const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
 const pairOf = (a: string, b: string) => [a, b].sort().join(':');
 
 // 글자 수를 세기 전에 다듬는다. 방명록만 줄바꿈을 살린다
-function clean(v: unknown, multiline = false): string {
+export function clean(v: unknown, multiline = false): string {
   if (typeof v !== 'string') return '';
   return multiline ? v.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim() : v.replace(/\s+/g, ' ').trim();
 }
@@ -33,7 +34,7 @@ export async function getViewer(): Promise<{ allowed: boolean; member: Member | 
 }
 
 // 집 번호 → 집주인. 없는 집이거나 정지된 회원이면 null
-async function homeIdOf(unitInput: unknown): Promise<string | null> {
+export async function homeIdOf(unitInput: unknown): Promise<string | null> {
   const unit = Number(unitInput);
   if (!Number.isInteger(unit)) return null;
   if (unit === CARETAKER_UNIT) return CARETAKER_ID;
@@ -65,7 +66,7 @@ export async function getSocial(unit: unknown, member: Member | null): Promise<H
   const postSql = `SELECT p.id, p.author_id, p.body, p.secret, p.created_at, m.nickname
     FROM minihome_posts p JOIN members m ON m.id = p.author_id
     WHERE p.home_id = ? AND p.kind = ? AND m.status = 'active' ORDER BY p.created_at DESC LIMIT ${LIST_LIMIT}`;
-  const [counts, comments, guests, ties] = await db.batch(
+  const [counts, comments, guests, ties, entries] = await db.batch(
     [
       { sql: 'SELECT COUNT(*) AS total, COALESCE(SUM(day = ?), 0) AS today FROM minihome_visits WHERE home_id = ?', args: [today(), homeId] },
       { sql: postSql, args: [homeId, 'comment'] },
@@ -79,6 +80,8 @@ export async function getSocial(unit: unknown, member: Member | null): Promise<H
               WHERE (i.from_id = ? OR i.to_id = ?) AND m.status = 'active' ORDER BY i.created_at`,
         args: [homeId, homeId, homeId],
       },
+      // 볼 수 있는 일기와 게시글 수
+      { sql: `SELECT e.kind, COUNT(*) AS n FROM minihome_entries e WHERE e.member_id = ? AND ${VISIBLE} GROUP BY e.kind`, args: [homeId, ...visibleArgs(member?.id ?? null)] },
     ],
     'read',
   );
@@ -114,16 +117,21 @@ export async function getSocial(unit: unknown, member: Member | null): Promise<H
     }
   }
 
+  const replies = await repliesFor(guests.rows.map((r) => String(r.id)), member?.id ?? null);
+  const entryCount = (kind: string) => Number(entries.rows.find((r) => r.kind === kind)?.n ?? 0);
+
   const toPost = (row: Record<string, unknown>): Post => {
     const authorId = String(row.author_id);
     const secret = Number(row.secret) === 1;
     const isAuthor = member?.id === authorId;
+    const hidden = secret && !isAuthor && !isOwner;
     return {
       id: String(row.id),
       author: String(row.nickname),
       authorTitle: titles.get(authorId) ?? null,
-      // 비밀글 내용은 쓴 사람과 집주인에게만 보낸다
-      body: secret && !isAuthor && !isOwner ? null : String(row.body),
+      // 비밀글 내용과 댓글은 쓴 사람과 집주인에게만 보낸다
+      body: hidden ? null : String(row.body),
+      replies: hidden ? [] : (replies.get(String(row.id)) ?? []),
       secret,
       createdAt: String(row.created_at),
       canDelete: isAuthor || isOwner || admin,
@@ -136,6 +144,7 @@ export async function getSocial(unit: unknown, member: Member | null): Promise<H
     comments: comments.rows.map((r) => toPost(r as unknown as Record<string, unknown>)),
     guestbook: guests.rows.map((r) => toPost(r as unknown as Record<string, unknown>)),
     photos,
+    entries: { diary: entryCount('diary'), board: entryCount('board') },
     ilchons,
     relation,
     canWrite: member !== null,
@@ -183,10 +192,13 @@ export async function writePost(unit: unknown, member: Member, input: unknown): 
 export async function deletePost(id: string, member: Member | null): Promise<Done> {
   await initCommunityDb();
   const me = member?.id ?? '';
-  const r = await getDb().execute({
-    sql: 'DELETE FROM minihome_posts WHERE id = ? AND (? = 1 OR author_id = ? OR home_id = ?)',
-    args: [id, isAdmin() ? 1 : 0, me, me],
-  });
+  const [r] = await getDb().batch(
+    [
+      { sql: 'DELETE FROM minihome_posts WHERE id = ? AND (? = 1 OR author_id = ? OR home_id = ?)', args: [id, isAdmin() ? 1 : 0, me, me] },
+      { sql: 'DELETE FROM minihome_replies WHERE post_id = ? AND NOT EXISTS (SELECT 1 FROM minihome_posts WHERE id = ?)', args: [id, id] },
+    ],
+    'write',
+  );
   return r.rowsAffected > 0 ? { ok: true } : fail('이미 지워졌거나 지울 수 없는 글이에요.', 404);
 }
 

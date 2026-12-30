@@ -9,12 +9,14 @@ const PER_PICK = 10; // 한 번에 고를 수 있는 장수
 const button = 'min-h-[44px] rounded-[5px] border border-[#a3b1bb] bg-[#f4f6f7] px-3 text-[13px] font-bold hover:bg-white disabled:opacity-50';
 const solid = 'min-h-[44px] rounded-[5px] px-4 text-[13px] font-bold text-white disabled:opacity-50';
 
-type Pending = Shrunk & { key: number; preview: string; caption: string };
+type Pending = Shrunk & { key: number; preview: string; caption: string; scrap: boolean };
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' });
 
-// 사진첩: 작은 사진 목록 → 누르면 큰 사진. 집주인은 여기서 올리고 지운다
-export function PhotoAlbum({ photos, mine, accent, onDone }: { photos: Photo[]; mine: boolean; accent: string; onDone: () => Promise<void> }) {
+// 사진첩: 작은 사진 목록 → 누르면 큰 사진. 집주인은 여기서 올리고 지우고, 놀러 온 사람은 퍼간다
+type Props = { photos: Photo[]; mine: boolean; accent: string; onDone: () => Promise<void>; onVisit: (unit: number) => void };
+
+export function PhotoAlbum({ photos, mine, accent, onDone, onVisit }: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending[]>([]);
   const [busy, setBusy] = useState('');
@@ -45,7 +47,7 @@ export function PhotoAlbum({ photos, mine, accent, onDone }: { photos: Photo[]; 
         const preview = URL.createObjectURL(small.thumb);
         previews.current.add(preview);
         const key = keyRef.current++;
-        setPending((list) => [...list, { ...small, key, preview, caption: '' }]);
+        setPending((list) => [...list, { ...small, key, preview, caption: '', scrap: true }]);
       } catch (err) {
         problems.push((err as Error).message);
       }
@@ -71,6 +73,7 @@ export function PhotoAlbum({ photos, mine, accent, onDone }: { photos: Photo[]; 
         form.set('full', p.full, 'full.jpg');
         form.set('thumb', p.thumb, 'thumb.jpg');
         form.set('caption', p.caption);
+        form.set('scrap', p.scrap ? '1' : '0');
         await call('/photos', 'POST', form);
         drop(p);
       }
@@ -81,18 +84,27 @@ export function PhotoAlbum({ photos, mine, accent, onDone }: { photos: Photo[]; 
     setBusy('');
   }
 
-  async function remove(photo: Photo) {
-    if (!window.confirm('이 사진을 지울까요? 되돌릴 수 없어요.')) return;
+  async function change(label: string, job: () => Promise<unknown>) {
     setError('');
-    setBusy('지우는 중');
+    setBusy(label);
     try {
-      await call(`/photos/${photo.id}`, 'DELETE');
-      setOpenId(null);
+      await job();
       await onDone();
     } catch (err) {
       setError((err as Error).message);
     }
     setBusy('');
+  }
+
+  function remove(photo: Photo) {
+    const ask = photo.from
+      ? '퍼온 사진을 내 사진첩에서 뺄까요?'
+      : `이 사진을 지울까요? ${photo.takers.length > 0 ? '퍼간 사진첩에서도 사라지고, ' : ''}되돌릴 수 없어요.`;
+    if (!window.confirm(ask)) return;
+    void change('지우는 중', async () => {
+      await call(`/photos/${photo.id}${photo.from ? '/scrap' : ''}`, 'DELETE');
+      setOpenId(null);
+    });
   }
 
   const alert = error && (
@@ -123,19 +135,67 @@ export function PhotoAlbum({ photos, mine, accent, onDone }: { photos: Photo[]; 
           key={open.id}
           src={photoUrl(open.id, 'full')}
           alt={open.caption || '사진'}
-          className="max-h-[60vh] min-h-[160px] w-full border border-[#c9c9c9] bg-[#f0f0f0] object-contain"
+          className="max-h-[44dvh] min-h-[160px] w-full border border-[#c9c9c9] bg-[#f0f0f0] object-contain"
         />
         <div className="mt-2 flex items-start gap-2">
           <div className="min-w-0 flex-1">
             {open.caption && <p className="break-words font-bold leading-relaxed">{open.caption}</p>}
             <p className="text-[12px] text-[#555]">{day(open.createdAt)}</p>
+            {open.from &&
+              (open.from.unit === null ? (
+                <p className="text-[12px] text-[#555]">{open.from.nickname}님에게서 퍼옴</p>
+              ) : (
+                <button type="button" onClick={() => onVisit(open.from!.unit!)} className="min-h-[36px] text-left text-[12px] text-[#555] underline underline-offset-2 hover:text-ink">
+                  {open.from.nickname}님의 미니홈피에서 퍼옴
+                </button>
+              ))}
           </div>
+          {open.canScrap && (
+            <button
+              type="button"
+              className={solid}
+              style={{ backgroundColor: accent }}
+              disabled={busy !== ''}
+              onClick={() => change('퍼가는 중', () => call(`/photos/${open.id}/scrap`, 'POST'))}
+            >
+              퍼가기
+            </button>
+          )}
           {open.canDelete && (
             <button type="button" className={`${button} text-seal`} disabled={busy !== ''} onClick={() => remove(open)}>
-              지우기
+              {open.from ? '빼기' : '지우기'}
             </button>
           )}
         </div>
+        {mine && !open.from && (
+          <label className="flex min-h-[44px] items-center gap-2">
+            <input
+              type="checkbox"
+              checked={open.scrap}
+              disabled={busy !== ''}
+              onChange={(e) => {
+                const scrap = e.target.checked;
+                void change('바꾸는 중', () => call(`/photos/${open.id}`, 'PATCH', { scrap }));
+              }}
+              className="h-5 w-5 accent-[#d98338]"
+            />
+            퍼가기 허용 <span className="text-[12px] text-[#555]">끄면 이미 퍼간 곳에서도 안 보여요</span>
+          </label>
+        )}
+        {open.takers.length > 0 && (
+          <ul aria-label="퍼간 사람" className="mt-2 flex flex-col gap-1 border-t border-dotted border-[#a3b1bb] pt-2">
+            {open.takers.map((name, i) => (
+              <li key={i} className="break-words">
+                퍼가요~♡ <b>{name}</b>
+              </li>
+            ))}
+          </ul>
+        )}
+        {busy && (
+          <p role="status" className="mt-2 font-bold" style={{ color: accent }}>
+            {busy}
+          </p>
+        )}
         {alert}
       </div>
     );
@@ -168,7 +228,7 @@ export function PhotoAlbum({ photos, mine, accent, onDone }: { photos: Photo[]; 
             <div className="mt-3 border border-[#c9c9c9] bg-[#f7f7f7] p-2.5">
               <ul className="flex flex-col gap-2">
                 {pending.map((p) => (
-                  <li key={p.key} className="flex items-center gap-2">
+                  <li key={p.key} className="flex flex-wrap items-center gap-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={p.preview} alt="" className="h-14 w-14 shrink-0 border border-[#c9c9c9] object-cover" />
                     <input
@@ -183,6 +243,19 @@ export function PhotoAlbum({ photos, mine, accent, onDone }: { photos: Photo[]; 
                     <button type="button" aria-label="이 사진 빼기" disabled={busy !== ''} onClick={() => drop(p)} className="grid h-11 w-9 shrink-0 place-items-center text-[#555] hover:text-seal">
                       ✕
                     </button>
+                    <label className="flex min-h-[40px] w-full items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={p.scrap}
+                        disabled={busy !== ''}
+                        onChange={(e) => {
+                          const scrap = e.target.checked;
+                          setPending((list) => list.map((x) => (x.key === p.key ? { ...x, scrap } : x)));
+                        }}
+                        className="h-5 w-5 accent-[#d98338]"
+                      />
+                      친구들이 퍼가도 돼요
+                    </label>
                   </li>
                 ))}
               </ul>
@@ -203,9 +276,10 @@ export function PhotoAlbum({ photos, mine, accent, onDone }: { photos: Photo[]; 
       <ul className="mt-3 grid grid-cols-3 gap-1.5 sm:grid-cols-4">
         {photos.map((p) => (
           <li key={p.id}>
-            <button type="button" onClick={() => setOpenId(p.id)} aria-label={p.caption ? `사진 크게 보기: ${p.caption}` : '사진 크게 보기'} className="block w-full border border-[#c9c9c9]">
+            <button type="button" onClick={() => setOpenId(p.id)} aria-label={p.caption ? `사진 크게 보기: ${p.caption}` : '사진 크게 보기'} className="relative block w-full border border-[#c9c9c9]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={photoUrl(p.id, 'thumb')} alt="" loading="lazy" className="aspect-square w-full bg-[#f0f0f0] object-cover" />
+              {p.from && <span className="absolute bottom-0 left-0 bg-[#2f3438]/75 px-1.5 py-0.5 text-[11px] font-bold text-white">퍼옴</span>}
             </button>
           </li>
         ))}

@@ -304,7 +304,7 @@ export function HomeEditor({ initial, isNew, onDirty, onCancel, onSaved, onMoved
                 <div className="border-t border-[#c9c9c9] pt-3 text-[14px]">
                   {leaving ? (
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="mr-auto">방, 사진, 일촌평, 방명록이 모두 지워지고 되돌릴 수 없어요.</p>
+                      <p className="mr-auto">방, 사진, 일기장, 게시판, 일촌평, 방명록이 모두 지워지고 되돌릴 수 없어요.</p>
                       <button type="button" className={toolButton} onClick={() => setLeaving(false)}>
                         그대로 두기
                       </button>

@@ -269,8 +269,14 @@ export async function adminUpdateMember(
         [
           kickOut,
           { sql: 'DELETE FROM minihomes WHERE member_id = ?', args: [id] },
+          { sql: 'DELETE FROM minihome_scraps WHERE member_id = ? OR photo_id IN (SELECT id FROM minihome_photos WHERE member_id = ?)', args: [id, id] },
           { sql: 'DELETE FROM minihome_photos WHERE member_id = ?', args: [id] },
           { sql: 'DELETE FROM minihome_faces WHERE member_id = ?', args: [id] },
+          {
+            sql: 'DELETE FROM minihome_replies WHERE home_id = ? OR author_id = ? OR post_id IN (SELECT id FROM minihome_posts WHERE author_id = ?)',
+            args: [id, id, id],
+          },
+          { sql: 'DELETE FROM minihome_entries WHERE member_id = ?', args: [id] },
           { sql: 'DELETE FROM minihome_posts WHERE home_id = ? OR author_id = ?', args: [id, id] },
           { sql: 'DELETE FROM minihome_visits WHERE home_id = ? OR visitor_id = ?', args: [id, id] },
           { sql: 'DELETE FROM minihome_ilchon WHERE from_id = ? OR to_id = ?', args: [id, id] },

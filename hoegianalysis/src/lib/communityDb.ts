@@ -6,7 +6,7 @@ let initPromise: Promise<void> | null = null;
 
 // 스키마(테이블·컬럼)를 바꿀 때마다 이 값을 바꿔 주세요. 같은 값이 이미 기록돼 있으면 서버가 새로 켜질 때
 // 수십 번의 테이블 확인을 건너뛰고 한 번만 확인한다 (원격 DB가 느릴 때 첫 방문이 오류 나던 문제를 줄이기 위해)
-const SCHEMA_VERSION = '2026-12-30-minihome-faces';
+const SCHEMA_VERSION = '2026-12-30-minihome-diary';
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -351,6 +351,33 @@ async function runInit(): Promise<void> {
     CREATE INDEX IF NOT EXISTS idx_minihome_posts_home ON minihome_posts(home_id, kind, created_at);
     CREATE INDEX IF NOT EXISTS idx_minihome_posts_author ON minihome_posts(author_id, created_at);
 
+    -- 일기장(diary)과 게시판(board). scope는 all·ilchon·me, day는 일기 날짜(한국)
+    CREATE TABLE IF NOT EXISTS minihome_entries (
+      id TEXT PRIMARY KEY,
+      member_id TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      title TEXT NOT NULL,
+      body TEXT NOT NULL,
+      weather TEXT NOT NULL,
+      scope TEXT NOT NULL,
+      day TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_minihome_entries_member ON minihome_entries(member_id, kind, created_at);
+
+    -- 댓글. post_id는 방명록이나 일기·게시글 번호, home_id는 그 글이 있는 집주인
+    CREATE TABLE IF NOT EXISTS minihome_replies (
+      id TEXT PRIMARY KEY,
+      post_id TEXT NOT NULL,
+      home_id TEXT NOT NULL,
+      author_id TEXT NOT NULL,
+      body TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_minihome_replies_post ON minihome_replies(post_id, created_at);
+    CREATE INDEX IF NOT EXISTS idx_minihome_replies_author ON minihome_replies(author_id, created_at);
+    CREATE INDEX IF NOT EXISTS idx_minihome_replies_home ON minihome_replies(home_id);
+
     -- 방문 기록: 한 사람은 하루에 한 번만 센다 (한국 날짜)
     CREATE TABLE IF NOT EXISTS minihome_visits (
       home_id TEXT NOT NULL,
@@ -371,6 +398,15 @@ async function runInit(): Promise<void> {
     );
     CREATE INDEX IF NOT EXISTS idx_minihome_photos_member ON minihome_photos(member_id, created_at);
     CREATE INDEX IF NOT EXISTS idx_minihome_photos_bytes ON minihome_photos(bytes);
+
+    -- 퍼간 사진: 사진을 복사하지 않고 원본을 가리킨다. 그래서 원본을 지우면 퍼간 곳에서도 사라진다
+    CREATE TABLE IF NOT EXISTS minihome_scraps (
+      photo_id TEXT NOT NULL,
+      member_id TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      PRIMARY KEY (photo_id, member_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_minihome_scraps_member ON minihome_scraps(member_id, created_at);
 
     -- 미니홈피 프로필 사진: 회원 한 명에 한 장. id는 바꿀 때마다 새로 만든다
     CREATE TABLE IF NOT EXISTS minihome_faces (
@@ -421,6 +457,12 @@ async function runInit(): Promise<void> {
   const memberColumns = await db.execute('PRAGMA table_info(members)');
   const memberNames = new Set(memberColumns.rows.map((r) => (r as unknown as { name: string }).name));
   if (!memberNames.has('message')) await db.execute('ALTER TABLE members ADD COLUMN message TEXT');
+
+  // 사진 퍼가기 허용. 예전 사진은 주인이 허락한 적이 없으니 막아 둔다
+  const photoColumns = await db.execute('PRAGMA table_info(minihome_photos)');
+  if (!photoColumns.rows.some((r) => (r as unknown as { name: string }).name === 'scrap')) {
+    await db.execute('ALTER TABLE minihome_photos ADD COLUMN scrap INTEGER NOT NULL DEFAULT 0');
+  }
 
   for (const seed of SEEDS) await seedSchedule(seed.key, seed.events);
 }

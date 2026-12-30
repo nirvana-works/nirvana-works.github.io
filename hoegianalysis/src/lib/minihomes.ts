@@ -77,8 +77,11 @@ export async function moveOut(member: Member): Promise<void> {
   await getDb().batch(
     [
       { sql: 'DELETE FROM minihomes WHERE member_id = ?', args: [member.id] },
+      { sql: 'DELETE FROM minihome_scraps WHERE member_id = ? OR photo_id IN (SELECT id FROM minihome_photos WHERE member_id = ?)', args: [member.id, member.id] },
       { sql: 'DELETE FROM minihome_photos WHERE member_id = ?', args: [member.id] },
       { sql: 'DELETE FROM minihome_faces WHERE member_id = ?', args: [member.id] },
+      { sql: 'DELETE FROM minihome_replies WHERE home_id = ?', args: [member.id] },
+      { sql: 'DELETE FROM minihome_entries WHERE member_id = ?', args: [member.id] },
       { sql: 'DELETE FROM minihome_posts WHERE home_id = ?', args: [member.id] },
       { sql: 'DELETE FROM minihome_visits WHERE home_id = ?', args: [member.id] },
     ],
