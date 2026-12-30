@@ -366,3 +366,139 @@
   from { width: 0; }
   to { width: 100%; }
 }
+
+/* 미니홈피: 체크무늬 위에 펼친 스프링 다이어리. 색은 --mh-a, --mh-b(체크), --mh-cover(겉장) */
+@keyframes mh-open {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1); }
+}
+.mh-window {
+  animation: mh-open 180ms ease-out;
+  border: 1.5px solid #93a4b0;
+  border-radius: 14px;
+  overflow: hidden;
+  color: #2f3438;
+  background: conic-gradient(var(--mh-a) 25%, var(--mh-b) 0 50%, var(--mh-a) 0 75%, var(--mh-b) 0) 0 0 / 32px 32px;
+  box-shadow: 0 10px 30px rgba(30, 50, 65, 0.35);
+}
+.mh-cover {
+  position: relative;
+  border: 1.5px solid #93a4b0;
+  border-radius: 14px;
+  background: var(--mh-cover);
+  box-shadow: 0 2px 5px rgba(60, 80, 95, 0.3);
+}
+.mh-cover::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px dashed #93a4b0;
+  border-radius: 10px;
+  pointer-events: none;
+}
+.mh-page {
+  position: relative;
+  border: 1.5px solid #a3b1bb;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 2px 2px 0 #fff, 3px 3px 0 #a3b1bb;
+}
+.mh-page::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1px dashed #c3ccd2;
+  border-radius: 7px;
+  pointer-events: none;
+}
+/* 스프링 고리 한 개 */
+.mh-ring {
+  display: block;
+  height: 8px;
+  border: 1.5px solid #7f8f9b;
+  border-radius: 99px;
+  background: linear-gradient(#fff, #c3ced6);
+  box-shadow: -1px 0 0 1.5px #8d9ca7, 1px 0 0 1.5px #8d9ca7;
+}
+.mh-tab { writing-mode: vertical-rl; text-orientation: upright; letter-spacing: 1px; }
+.mh-point {
+  border: 1px solid #d98338;
+  border-radius: 5px;
+  background: #f6a95f;
+  color: #3d2208;
+  font-weight: 700;
+}
+.mh-point:hover { background: #f9b878; }
+.mh-point:disabled { opacity: 0.5; }
+
+/* 사람 머리 위 말풍선. 자리는 useWander가 옮긴다 */
+.mh-bubble {
+  position: absolute;
+  width: max-content;
+  max-width: 62%;
+  transform: translate(-50%, calc(-100% - 7px));
+  border: 1.5px solid #8b7867;
+  border-radius: 12px;
+  background: #fff;
+  padding: 5px 10px;
+  color: #3b2f26;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  pointer-events: none;
+}
+.mh-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  left: clamp(10px, calc(50% + var(--tail, 0px)), calc(100% - 10px));
+  width: 9px;
+  height: 9px;
+  transform: translateX(-50%) rotate(45deg);
+  border: solid #8b7867;
+  border-width: 0 1.5px 1.5px 0;
+  background: #fff;
+}
+.mh-bubble-small { max-width: 78%; border-radius: 9px; padding: 2px 7px; font-size: 11px; line-height: 1.3; }
+
+/* 배경음악이 한 바퀴 도는 막대 */
+@keyframes mh-play {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.mh-progress { transform-origin: left; animation: mh-play linear infinite; }
+
+/* 회기맨션 나무 문패 */
+.mh-plate {
+  border: 2px solid #c99b6d;
+  border-radius: 5px;
+  background: #fdf6e6;
+  color: #5b3a26;
+  box-shadow: 0 1px 2px rgba(90, 60, 35, 0.35);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mh-window { animation: none; }
+  .mh-progress { animation: none; }
+}
+
+/* 넓은 화면에서는 왼쪽·오른쪽이 따로 한 장씩인 속지가 된다 (폰에서는 한 장) */
+@media (min-width: 640px) {
+  .mh-side, .mh-main {
+    position: relative;
+    border: 1.5px solid #a3b1bb;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 2px 2px 0 #fff, 3px 3px 0 #a3b1bb;
+  }
+  .mh-side::after, .mh-main::after {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    border: 1px dashed #c3ccd2;
+    border-radius: 7px;
+    pointer-events: none;
+  }
+}

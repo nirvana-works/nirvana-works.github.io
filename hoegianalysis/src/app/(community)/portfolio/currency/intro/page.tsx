@@ -1,6 +1,6 @@
 import { Gowun_Batang } from 'next/font/google';
 import { BookReader, type Block } from '@/components/community/book/BookReader';
-import { CURRENCY_SERIES } from '@/components/community/currencySeries';
+import { CURRENCY_SERIES, nextEpisode } from '@/components/community/currencySeries';
 import CurrencySeriesPage from '../page';
 
 const book = Gowun_Batang({ weight: ['400', '700'], subsets: ['latin'], variable: '--font-book' });
@@ -46,6 +46,7 @@ export default function CurrencyIntroPage() {
         ]}
         signoff="2026년 12월 25일, 마흔한 번째 생일에 청량리 어느 카페에서"
         closeHref={CURRENCY_SERIES.href}
+        next={nextEpisode('intro')}
       />
     </div>
   );

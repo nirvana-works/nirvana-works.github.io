@@ -1,27 +1,9 @@
-import { Nanum_Pen_Script } from 'next/font/google';
-import { FaceHeader } from '@/components/community/FaceHeader';
-import { WallBoard } from '@/components/community/wall/WallBoard';
-import { isAdmin } from '@/lib/adminAuth';
-import { listWallPosts } from '@/lib/wallPosts';
+import { redirect } from 'next/navigation';
 
-// 벽 낙서 글씨 (매직·분필 손글씨)
-const pen = Nanum_Pen_Script({
-  weight: '400',
-  subsets: ['latin'],
-  variable: '--font-pen',
-  adjustFontFallback: false, // 이 글꼴은 Next에 대체 글꼴 보정값이 없다
-});
-
-export const metadata = { title: '낙서 벽' };
+// 미리 만들어 둔 페이지로 두면 배포판의 응답에 옮겨갈 주소가 빠져서, 요청마다 서버가 답하게 한다
 export const dynamic = 'force-dynamic';
 
-export default async function WallPage() {
-  const posts = await listWallPosts();
-
-  return (
-    <div className={`${pen.variable} flex flex-col gap-6`}>
-      <FaceHeader href="/wall" />
-      <WallBoard initialPosts={posts} canDelete={isAdmin()} />
-    </div>
-  );
+// 낙서 벽은 놀이터 안으로 옮겼다. 예전 주소로 들어와도 그대로 열리게 한다
+export default function Page() {
+  redirect('/games/wall');
 }
