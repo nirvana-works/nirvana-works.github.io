@@ -2,23 +2,7 @@
 // 엑셀의 G(과목명) · J(교수) · K(분야) · M(요일) · N(시간) · R(비고) · S(수강 대상) 열을 옮기고,
 // 학점은 I열 L:L:C(강의:실험:학점)의 마지막 값을 썼다.
 // 학과별로 중복된 같은 행은 하나로 합쳤다.
-export type Day = '월' | '화' | '수' | '목' | '금' | '토';
-export type FieldKey = '금융' | 'IT경영' | '기술/조직/전략' | '기타(연수/연구)';
-
-export interface Course {
-  id: number;
-  name: string;
-  sub: string | null; // <> 안의 부제
-  professor: string;
-  credits: number; // 학점 (L:L:C의 마지막 값)
-  field: FieldKey;
-  days: Day[];
-  time: string[]; // 요일별 수업 시간
-  target: string | null; // 수강 대상 (등록 첫날 기준)
-  note: string; // 비고 (강의일자 제외)
-  dates: string[]; // 강의 일자
-  extra: string[]; // 연수 기간·장소 같은 추가 안내
-}
+import type { Course } from './types';
 
 export const WINTER_2026_UPDATED = '2026.11.06';
 

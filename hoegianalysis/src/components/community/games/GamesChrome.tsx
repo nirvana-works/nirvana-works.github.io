@@ -20,6 +20,8 @@ export const GAMES = [
   { href: '/games/lunch', label: '점심 처방전' },
   { href: '/games/booth', label: '네컷부스' },
   { href: '/games/gift', label: '산타 선물' },
+  { href: '/games/bouquet', label: '꽃다발 편지' },
+  { href: '/games/pigeon', label: '비둘기로 살아남기' },
 ] as const;
 
 // 방 안(/games/<게임>/<코드>)에서는 제목·탭을 숨겨 게임 화면에 집중하게 한다

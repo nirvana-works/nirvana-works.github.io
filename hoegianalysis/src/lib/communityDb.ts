@@ -6,7 +6,7 @@ let initPromise: Promise<void> | null = null;
 
 // 스키마(테이블·컬럼)를 바꿀 때마다 이 값을 바꿔 주세요. 같은 값이 이미 기록돼 있으면 서버가 새로 켜질 때
 // 수십 번의 테이블 확인을 건너뛰고 한 번만 확인한다 (원격 DB가 느릴 때 첫 방문이 오류 나던 문제를 줄이기 위해)
-const SCHEMA_VERSION = '2026-12-22-minihome-photos';
+const SCHEMA_VERSION = '2026-12-30-minihome-and-pigeon';
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -274,6 +274,18 @@ async function runInit(): Promise<void> {
       created_at INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_blocks_scores_score ON blocks_scores(score DESC);
+
+    -- 비둘기로 살아남기 랭킹: 맵(ddm, hoegi)마다 따로 센다
+    CREATE TABLE IF NOT EXISTS pigeon_scores (
+      id TEXT PRIMARY KEY,
+      map TEXT NOT NULL,
+      name TEXT NOT NULL,
+      score INTEGER NOT NULL,
+      day INTEGER NOT NULL,
+      member_id TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_pigeon_scores_map ON pigeon_scores(map, score DESC);
 
     -- 회원: 가입하면 pending, 운영자가 승인하면 active. 비밀번호는 scrypt 해시만 저장
     CREATE TABLE IF NOT EXISTS members (

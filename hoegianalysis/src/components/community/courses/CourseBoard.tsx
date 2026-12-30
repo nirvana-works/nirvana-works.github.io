@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { COURSES, type Course, type Day, type FieldKey } from '@/lib/courses/winter2026';
+import type { Course, Day, FieldKey } from '@/lib/courses/types';
+import { termOf, type TermId } from '@/lib/courses/terms';
 import { HOEGI_TRIP_KEY, courseKey } from '@/lib/courses/courseKey';
 import { deviceId } from '@/lib/deviceId';
 import type { CoursePlan } from '@/lib/coursePlanTypes';
@@ -16,6 +17,11 @@ const DAYS: Day[] = ['월', '화', '수', '목', '금', '토'];
 // 분야: 이름과 색 (포스터 색: 큐브 파랑 / 스티커 노랑 / 도장 빨강 / 초록)
 const FIELDS: { key: FieldKey; label: string; bg: string; fg: string }[] = [
   { key: '금융', label: '금융', bg: '#2B50E6', fg: '#fff' },
+  { key: '회계', label: '회계', bg: '#0f7c8c', fg: '#fff' },
+  { key: '금융/회계', label: '금융·회계', bg: '#1b2f8a', fg: '#fff' },
+  { key: '경영경제', label: '경영경제', bg: '#7a4bd1', fg: '#fff' },
+  { key: '마케팅', label: '마케팅', bg: '#ff8a1f', fg: '#000' },
+  { key: '생산전략 및 경영과학', label: '생산·경영과학', bg: '#5b6470', fg: '#fff' },
   { key: 'IT경영', label: 'IT경영', bg: '#F2D80E', fg: '#000' },
   { key: '기술/조직/전략', label: '기술·조직·전략', bg: '#c8322b', fg: '#fff' },
   { key: '기타(연수/연구)', label: '기타(연수·연구)', bg: '#1f9d6b', fg: '#fff' },
@@ -25,6 +31,10 @@ const fieldOf = (k: FieldKey) => FIELDS.find((f) => f.key === k)!;
 const NO_TARGET = '__none__';
 
 // 목록 순서: PMBA Only(0) → 나머지(1) → EMBA Only(2)
+// '수강 대상' 글자("KMBA/TMBA Only")를 과정 이름들로 나눈다
+const PROGRAMS = ['PMBA', 'KMBA', 'TMBA', 'EMBA', 'IMBA', 'FMBA', 'DFMBA', 'MFE', 'IMMS', 'ME'];
+const programsOf = (target: string | null) => (target ? target.replace(/ Only$/, '').split('/') : []);
+
 const rank = (c: Course) => (c.target === 'PMBA Only' ? 0 : c.target === 'EMBA Only' ? 2 : 1);
 
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
@@ -60,6 +70,8 @@ function WeekStrip({ days }: { days: Day[] }) {
   );
 }
 
+const titleOf = (c: Course) => `${c.sub ? `${c.name} · ${c.sub}` : c.name}${c.section ? ` (${c.section}반)` : ''}`;
+
 function CourseCard({ c, count, isAdmin, onCount, plans, onPlansChanged }: { c: Course; count: number; isAdmin: boolean; onCount: (n: number) => void; plans: CoursePlan[]; onPlansChanged: (name?: string) => void }) {
   const f = fieldOf(c.field);
   return (
@@ -72,6 +84,12 @@ function CourseCard({ c, count, isAdmin, onCount, plans, onPlansChanged }: { c: 
           <span className="rounded-full border-2 border-ink bg-white px-2.5 py-0.5 text-[12px] font-black">
             <span className="font-latin">{c.credits}</span>학점
           </span>
+          {c.section && (
+            <span className="rounded-full border-2 border-ink bg-white px-2.5 py-0.5 text-[12px] font-black">
+              <span className="font-latin">{c.section}</span>반
+            </span>
+          )}
+          {c.lang && <span className="rounded-full border-2 border-ink bg-white px-2.5 py-0.5 text-[12px] font-black">{c.lang}</span>}
         </div>
         {c.target && <span className="rounded-[6px] border-2 border-ink bg-[#FFF1A8] px-2 py-0.5 font-latin text-[12px] font-semibold">{c.target}</span>}
       </div>
@@ -79,8 +97,17 @@ function CourseCard({ c, count, isAdmin, onCount, plans, onPlansChanged }: { c: 
       <div>
         <h3 className="text-[22px] font-black leading-tight">{c.name}</h3>
         {c.sub && <p className="mt-0.5 font-latin text-[14px] font-semibold leading-snug text-cube">{c.sub}</p>}
+        {c.en && <p className="mt-0.5 font-latin text-[13px] leading-snug text-inkMuted">{c.en}</p>}
         <p className="mt-1.5 text-[14px] text-inkMuted">
-          <span className="font-black text-ink">{c.professor}</span> 교수
+          {c.professor === 'STAFF' ? (
+            '담당 교수 미정'
+          ) : c.professor === '학과교수' ? (
+            '학과 교수'
+          ) : (
+            <>
+              <span className="font-black text-ink">{c.professor}</span> 교수
+            </>
+          )}
         </p>
       </div>
 
@@ -125,15 +152,18 @@ function CourseCard({ c, count, isAdmin, onCount, plans, onPlansChanged }: { c: 
       )}
 
       <div className="flex flex-wrap gap-2">
-        <CoursePlans courseKey={courseKey(c)} title={c.sub ? `${c.name} · ${c.sub}` : c.name} plans={plans} isAdmin={isAdmin} onChanged={onPlansChanged} />
-        <CourseComments courseKey={courseKey(c)} title={c.sub ? `${c.name} · ${c.sub}` : c.name} count={count} isAdmin={isAdmin} onCount={onCount} />
+        <CoursePlans courseKey={courseKey(c)} title={titleOf(c)} plans={plans} isAdmin={isAdmin} onChanged={onPlansChanged} />
+        <CourseComments courseKey={courseKey(c)} title={titleOf(c)} count={count} isAdmin={isAdmin} onCount={onCount} />
       </div>
     </li>
   );
 }
 
 // 개설과목 게시판: 분야·수강 대상·요일·교수로 거르고, 과목명이나 교수 이름으로 찾는다
-export function CourseBoard({ isAdmin = false }: { isAdmin?: boolean }) {
+export function CourseBoard({ termId, isAdmin = false }: { termId: TermId; isAdmin?: boolean }) {
+  const term = termOf(termId)!;
+  const courses: readonly Course[] = term.courses;
+  const byProgram = term.byProgram;
   const [q, setQ] = useState('');
   const [field, setField] = useState<FieldKey | null>(null);
   const [target, setTarget] = useState<string | null>(null);
@@ -186,22 +216,29 @@ export function CourseBoard({ isAdmin = false }: { isAdmin?: boolean }) {
   }, []);
 
   const targets = useMemo(() => {
-    const set = Array.from(new Set(COURSES.map((c) => c.target).filter((t): t is string => !!t)));
-    return set;
-  }, []);
-  const professors = useMemo(() => Array.from(new Set(COURSES.map((c) => c.professor))).sort((a, b) => a.localeCompare(b, 'ko')), []);
+    if (byProgram) return PROGRAMS.filter((p) => courses.some((c) => programsOf(c.target).includes(p)));
+    return Array.from(new Set(courses.map((c) => c.target).filter((t): t is string => !!t)));
+  }, [courses, byProgram]);
+  const hasTarget = (c: Course, t: string) => (byProgram ? programsOf(c.target).includes(t) : c.target === t);
+  const fields = FIELDS.filter((f) => courses.some((c) => c.field === f.key));
+  const hasNoTarget = courses.some((c) => c.target === null);
+  // 전광판의 참여 인원은 이 학기 과목에 올린 사람만 센다
+  const termKeys = useMemo(() => new Set([...courses.map(courseKey), ...(term.trip ? [HOEGI_TRIP_KEY] : [])]), [courses, term.trip]);
+  const termPlans = plans.filter((p) => termKeys.has(p.key));
+  const professors = useMemo(() => Array.from(new Set(courses.map((c) => c.professor))).sort((a, b) => a.localeCompare(b, 'ko')), [courses]);
 
   const filtered = useMemo(() => {
     const kw = q.trim().toLowerCase();
-    return COURSES.filter((c) => {
+    return courses.filter((c) => {
       if (field && c.field !== field) return false;
-      if (target === NO_TARGET ? c.target !== null : target && c.target !== target) return false;
+      if (target === NO_TARGET ? c.target !== null : target && !hasTarget(c, target)) return false;
       if (days.length && !days.some((d) => c.days.includes(d))) return false;
       if (prof && c.professor !== prof) return false;
-      if (kw && !`${c.name} ${c.sub ?? ''} ${c.professor} ${c.note}`.toLowerCase().includes(kw)) return false;
+      if (kw && !`${c.name} ${c.sub ?? ''} ${c.en ?? ''} ${c.professor} ${c.note}`.toLowerCase().includes(kw)) return false;
       return true;
     }).sort((a, b) => rank(a) - rank(b)); // PMBA Only는 맨 위로, EMBA Only는 맨 뒤(회기분석 카드 바로 위)로. 나머지는 원래 순서
-  }, [q, field, target, days, prof]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [courses, q, field, target, days, prof]);
 
   const active = !!(q || field || target || days.length || prof);
   const reset = () => {
@@ -211,7 +248,7 @@ export function CourseBoard({ isAdmin = false }: { isAdmin?: boolean }) {
     setDays([]);
     setProf('');
   };
-  const count = (pred: (c: Course) => boolean) => COURSES.filter(pred).length;
+  const count = (pred: (c: Course) => boolean) => courses.filter(pred).length;
   const toggleDay = (d: Day) => setDays((cur) => (cur.includes(d) ? cur.filter((x) => x !== d) : [...cur, d]));
 
   return (
@@ -228,9 +265,9 @@ export function CourseBoard({ isAdmin = false }: { isAdmin?: boolean }) {
             <img src="/hoegilab/course-nup-4.webp" alt="" aria-hidden draggable={false} className="h-11 w-11 shrink-0 rounded-full border-2 border-[#FFC83D] bg-white object-cover object-[45%_28%]" />
             친구들은 어떤 과목 듣지?
           </span>
-          <span className="shrink-0 font-latin text-[13px] font-semibold opacity-80">{showBoard ? '닫기 ▲' : `${new Set(plans.map((p) => p.name.toLowerCase())).size}명 참여 ▼`}</span>
+          <span className="shrink-0 font-latin text-[13px] font-semibold opacity-80">{showBoard ? '닫기 ▲' : `${new Set(termPlans.map((p) => p.name.toLowerCase())).size}명 참여 ▼`}</span>
         </button>
-        {showBoard && <FriendsBoard plans={plans} me={me} onMe={setMe} />}
+        {showBoard && <FriendsBoard courses={courses} trip={term.trip} plans={termPlans} me={me} onMe={setMe} />}
       </div>
 
       <section aria-label="과목 찾기" className="flex flex-col gap-4 rounded-[14px] border-2 border-ink bg-white p-4 shadow-[0_4px_0_#000]">
@@ -252,7 +289,7 @@ export function CourseBoard({ isAdmin = false }: { isAdmin?: boolean }) {
             <Chip on={!field} onClick={() => setField(null)}>
               전체
             </Chip>
-            {FIELDS.map((f) => (
+            {fields.map((f) => (
               <Chip key={f.key} on={field === f.key} onClick={() => setField(field === f.key ? null : f.key)}>
                 {f.label} <span className="font-latin text-[12px] opacity-70">{count((c) => c.field === f.key)}</span>
               </Chip>
@@ -261,19 +298,21 @@ export function CourseBoard({ isAdmin = false }: { isAdmin?: boolean }) {
         </div>
 
         <div role="group" aria-label="수강 대상">
-          <p className="mb-1.5 text-[13px] font-black">수강 대상 <span className="font-normal text-inkMuted">(등록 첫날 기준)</span></p>
+          <p className="mb-1.5 text-[13px] font-black">수강 대상 <span className="font-normal text-inkMuted">{byProgram ? '(등록 첫날에 신청할 수 있는 과정)' : '(등록 첫날 기준)'}</span></p>
           <div className="flex flex-wrap gap-2">
             <Chip on={!target} onClick={() => setTarget(null)}>
               전체
             </Chip>
             {targets.map((t) => (
               <Chip key={t} on={target === t} onClick={() => setTarget(target === t ? null : t)}>
-                <span className="font-latin">{t.replace(' Only', '')}</span> <span className="font-latin text-[12px] opacity-70">{count((c) => c.target === t)}</span>
+                <span className="font-latin">{t.replace(' Only', '')}</span> <span className="font-latin text-[12px] opacity-70">{count((c) => hasTarget(c, t))}</span>
               </Chip>
             ))}
-            <Chip on={target === NO_TARGET} onClick={() => setTarget(target === NO_TARGET ? null : NO_TARGET)}>
-              표기 없음 <span className="font-latin text-[12px] opacity-70">{count((c) => c.target === null)}</span>
-            </Chip>
+            {hasNoTarget && (
+              <Chip on={target === NO_TARGET} onClick={() => setTarget(target === NO_TARGET ? null : NO_TARGET)}>
+                표기 없음 <span className="font-latin text-[12px] opacity-70">{count((c) => c.target === null)}</span>
+              </Chip>
+            )}
           </div>
         </div>
 
@@ -317,7 +356,7 @@ export function CourseBoard({ isAdmin = false }: { isAdmin?: boolean }) {
       <div className="flex items-center justify-between">
         <p role="status" aria-live="polite" className="text-[15px] font-black">
           과목 <span className="font-latin text-[18px]">{filtered.length}</span>개
-          {active && <span className="ml-1 text-[13px] font-normal text-inkMuted">/ 전체 {COURSES.length}개</span>}
+          {active && <span className="ml-1 text-[13px] font-normal text-inkMuted">/ 전체 {courses.length}개</span>}
         </p>
         {active && (
           <button type="button" onClick={reset} className="min-h-[40px] rounded-full border-2 border-ink bg-sticker px-3.5 text-[13px] font-black hover:bg-[#e3c900]">
@@ -342,6 +381,7 @@ export function CourseBoard({ isAdmin = false }: { isAdmin?: boolean }) {
         </div>
       )}
 
+      {term.trip && (
       <HoegiTrip
         plans={plans.filter((p) => p.key === HOEGI_TRIP_KEY)}
         onPlansChanged={loadPlans}
@@ -349,6 +389,7 @@ export function CourseBoard({ isAdmin = false }: { isAdmin?: boolean }) {
         onCount={(n) => setCounts((cur) => ({ ...cur, [HOEGI_TRIP_KEY]: n }))}
         isAdmin={isAdmin}
       />
+      )}
     </div>
   );
 }
